@@ -36,6 +36,8 @@ export type RecruiterProfile = {
 export type WorkModel = "remote" | "hybrid" | "presential";
 export type JobStatus = "active" | "closed" | "archived";
 
+export type JobPoint = { latitude: number; longitude: number };
+
 export type Job = {
   id: string;
   title: string;
@@ -45,6 +47,8 @@ export type Job = {
   benefits: string | null;
   salaryRange: string | null;
   location: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   workModel: WorkModel;
   affirmativeTags: string[];
   contactEmail: string | null;
@@ -71,7 +75,7 @@ export type JobInput = {
   whatsapp?: string;
   affirmativeTags?: string[];
   status?: JobStatus;
-};
+} & (JobPoint | { latitude: null; longitude: null } | { latitude?: never; longitude?: never });
 
 /**
  * Nome da empresa para preencher formulários: o do perfil e, se a conta não tiver

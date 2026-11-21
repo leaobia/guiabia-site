@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   TAG_LABEL,
   WORK_MODEL_LABEL,
   type Job,
   type JobInput,
+  type JobPoint,
   type JobStatus,
   type WorkModel,
 } from "@/lib/recrutadora/api";
 import Icon from "../icons";
+import { findJobAddress } from "./findJobAddress";
 import { ErrorMessage, Field, RequiredNote, useFieldErrors, type Rules } from "../ui";
+
+const JobLocationMap = dynamic(() => import("./JobLocationMap"), {
+  ssr: false,
+  loading: () => <p role="status">Carregando mapa…</p>,
+});
 
 type Props = {
   initial?: Job;
@@ -48,7 +56,7 @@ const STEPS: { title: string; rules: Partial<Record<keyof Values, Rules>> }[] = 
 
 // A candidatura é só pelo app: contactEmail, whatsapp e applyUrl continuam no back, mas o portal não
 // mostra nem envia esses campos (na edição, ficam como estão).
-const DETAIL_FIELDS = ["location", "salaryRange", "requirements", "benefits", "affirmativeTags", "status"];
+const DETAIL_FIELDS = ["location", "latitude", "longitude", "salaryRange", "requirements", "benefits", "affirmativeTags", "status"];
 /** Etapa onde fica o campo (para abrir a etapa certa quando a API recusa um campo). */
 const stepOf = (field: string) =>
   DETAIL_FIELDS.includes(field) ? 1 : Math.max(0, STEPS.findIndex((s) => field in s.rules));
@@ -72,8 +80,86 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
     status: initial?.status ?? "active",
   });
 
+  const [confirmed, setConfirmed] = useState<{ point: JobPoint; address: string } | null>(() =>
+    typeof initial?.latitude === "number" && Number.isFinite(initial.latitude) &&
+    typeof initial?.longitude === "number" && Number.isFinite(initial.longitude)
+      ? { point: { latitude: initial.latitude, longitude: initial.longitude }, address: (initial.location ?? "").trim() }
+      : null,
+  );
+  const [draftPoint, setDraftPoint] = useState<JobPoint | null>(null);
+  const [suggestion, setSuggestion] = useState<Awaited<ReturnType<typeof findJobAddress>>>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const search = useRef<AbortController | null>(null);
+  useEffect(() => () => search.current?.abort(), []);
+  const [pointCleared, setPointCleared] = useState(false);
+  const [pointError, setPointError] = useState<string | null>(null);
+  const hasWorkplace = v.workModel !== "remote";
+  const address = v.location.trim();
+  const needsConfirmation = !!confirmed && confirmed.address !== address;
+
+  const cancelSearch = useCallback(() => {
+    search.current?.abort();
+    search.current = null;
+    setSearching(false);
+    setSearchError(null);
+  }, []);
+
+  const selectPoint = useCallback((point: JobPoint) => {
+    cancelSearch();
+    setDraftPoint(point);
+    setPointError(null);
+  }, [cancelSearch]);
+
+  const findAddress = async () => {
+    if (!address || search.current) return;
+    const request = new AbortController();
+    search.current = request;
+    setSearching(true);
+    setSearchError(null);
+    const timeout = window.setTimeout(() => request.abort(), 10000);
+    try {
+      const result = await findJobAddress(address, request.signal);
+      if (search.current !== request) return;
+      if (!result) {
+        setSearchError("Endereço não encontrado. Confira o CEP, a rua, o número e a cidade, ou marque o ponto no mapa.");
+        return;
+      }
+      setSuggestion(result);
+      setDraftPoint(result.point);
+      setPointError(null);
+    } catch {
+      if (search.current === request) {
+        setSearchError("A busca está indisponível. Tente novamente ou marque o ponto no mapa.");
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      if (search.current === request) {
+        search.current = null;
+        setSearching(false);
+      }
+    }
+  };
+
+  const clearPoint = () => {
+    cancelSearch();
+    setSuggestion(null);
+    setConfirmed(null);
+    setDraftPoint(null);
+    setPointCleared(true);
+    setPointError(null);
+    fields.setErrors(({ latitude: _lat, longitude: _lng, ...rest }) => rest);
+  };
+
   const set = (key: keyof Values) => (e: { target: { value: string } }) => {
     setV((prev) => ({ ...prev, [key]: e.target.value }));
+    if (key === "workModel" && e.target.value === "remote") cancelSearch();
+    if (key === "location" && e.target.value.trim() !== address) {
+      cancelSearch();
+      setSuggestion(null);
+      setDraftPoint(null);
+      setPointError(null);
+    }
     if (fields.errors[key]) fields.setErrors(({ [key]: _, ...rest }) => rest);
   };
   // "Geral" e as opções específicas se excluem: marcar uma desmarca a outra; sem nenhuma, volta para Geral
@@ -105,11 +191,24 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
+    if (busy || searching) return;
     if (!editing && step < STEPS.length - 1) return goTo(step + 1);
     if (!checkUpTo(STEPS.length - 1)) return;
+    if (hasWorkplace && (needsConfirmation || draftPoint)) {
+      setPointError("Confirme o ponto para este endereço ou remova o ponto antes de salvar.");
+      goTo(1);
+      return;
+    }
+
+    const clearSavedPoint = pointCleared ||
+      (!hasWorkplace && (initial?.latitude != null || initial?.longitude != null));
+    const coordinates = hasWorkplace && confirmed
+      ? confirmed.point
+      : clearSavedPoint ? { latitude: null, longitude: null } : {};
 
     const t = (s: string) => s.trim();
     const data: JobInput = {
+      ...coordinates,
       title: t(v.title),
       companyName: t(v.companyName),
       description: t(v.description),
@@ -210,13 +309,74 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               <p className="rp-muted">Tudo aqui é opcional, mas vagas completas recebem mais candidaturas.</p>
             </div>
             <div className="rp-form-grid two">
-              <Field label="Local" name="location" hint="Ex.: São Paulo, SP" error={fields.errors.location}>
-                <input className="rp-input" value={v.location} onChange={set("location")} />
+              <Field
+                label="Local"
+                name="location"
+                hint={hasWorkplace ? "Inclua rua, número, cidade, UF e CEP." : "Ex.: São Paulo, SP"}
+                error={fields.errors.location}
+              >
+                <input
+                  className="rp-input"
+                  placeholder={hasWorkplace ? "Av. Paulista, 1578, São Paulo, SP, 01310-200" : undefined}
+                  value={v.location}
+                  onChange={set("location")}
+                  onKeyDown={(event) => {
+                    if (hasWorkplace && event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      if (!busy) void findAddress();
+                    }
+                  }}
+                />
               </Field>
               <Field label="Faixa salarial" name="salaryRange" hint="Ex.: R$ 3.000 a R$ 4.000" error={fields.errors.salaryRange}>
                 <input className="rp-input" value={v.salaryRange} onChange={set("salaryRange")} />
               </Field>
             </div>
+            {hasWorkplace && (
+              <section className="rp-stack" aria-label="Ponto no mapa">
+                <h3>Ponto no mapa</h3>
+                <div>
+                  <button type="button" className="rp-btn secondary" onClick={findAddress} disabled={!address || searching || busy}>
+                    {searching ? "Buscando endereço…" : "Buscar endereço no mapa"}
+                  </button>
+                </div>
+                <p className="rp-muted">Confira a sugestão ou clique no mapa para ajustar. Depois, confirme o ponto.</p>
+                <ErrorMessage error={searchError} />
+                {(pointError || fields.errors.latitude || fields.errors.longitude) && (
+                  <ErrorMessage error={pointError || fields.errors.latitude || fields.errors.longitude} />
+                )}
+                <p className="rp-muted" role="status">
+                  {draftPoint ? draftPoint === suggestion?.point && suggestion.label
+                    ? `Sugestão do mapa: ${suggestion.label}`
+                    : "Ponto selecionado. Confirme para usar este local." :
+                    needsConfirmation ? "O endereço mudou. Selecione e confirme o ponto para o novo endereço." :
+                    confirmed ? "Ponto confirmado." : "Nenhum ponto selecionado."}
+                </p>
+                <JobLocationMap
+                  point={draftPoint ?? confirmed?.point ?? null}
+                  centerOn={suggestion?.point}
+                  onSelect={selectPoint}
+                />
+                <div className="rp-row">
+                  {draftPoint && (
+                    <button type="button" className="rp-btn secondary" onClick={() => {
+                      setConfirmed({ point: draftPoint, address });
+                      setDraftPoint(null);
+                      setPointCleared(false);
+                      setPointError(null);
+                      fields.setErrors(({ latitude: _lat, longitude: _lng, ...rest }) => rest);
+                    }}>
+                      Confirmar ponto
+                    </button>
+                  )}
+                  {(confirmed || draftPoint) && (
+                    <button type="button" className="rp-btn secondary" onClick={clearPoint}>
+                      Remover ponto
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
             <Field label="Requisitos" name="requirements" error={fields.errors.requirements}>
               <textarea className="rp-input" rows={4} value={v.requirements} onChange={set("requirements")} />
             </Field>
@@ -265,7 +425,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               </button>
             )}
             {(isLast || editing) && (
-              <button type="submit" className="rp-btn" disabled={busy}>
+              <button type="submit" className="rp-btn" disabled={busy || searching}>
                 {busy ? "Salvando…" : submitLabel}
               </button>
             )}
