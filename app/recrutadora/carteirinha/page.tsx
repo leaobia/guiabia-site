@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 import Avatar from "@/components/Avatar";
+import { siteConfig } from "@/site.config";
 import { isFounderAccount, parseApiDate } from "../FounderBanner";
 import Icon from "../icons";
 import { HOME, usePortal } from "../PortalProvider";
 import { Loading, PortalShell } from "../ui";
 import { ART_H, ART_W, clampFraming, DEFAULT_FRAMING, drawCard, toArtScale, type Framing } from "./art";
 
-const INSTAGRAM = "bia.sua.jornada";
+const INSTAGRAM = siteConfig.instagramHandle;
 const CAPTION =
   `Agora é oficial: sou Recrutadora Fundadora do Guia BIA! 💜\n` +
   `Eu faço parte do começo de uma comunidade que conecta mulheres a oportunidades de trabalho.\n\n` +
@@ -306,7 +307,7 @@ export default function Carteirinha() {
                 <Icon name="heart" size={22} />
                 <span>
                   Ao postar, marque{" "}
-                  <a href={`https://www.instagram.com/${INSTAGRAM}/`} target="_blank" rel="noopener noreferrer">
+                  <a href={siteConfig.instagramUrl} target="_blank" rel="noopener noreferrer">
                     @{INSTAGRAM}
                   </a>{" "}
                   pra gente comemorar com você! 💜

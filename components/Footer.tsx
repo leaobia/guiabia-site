@@ -2,8 +2,6 @@
 
 import { siteConfig } from "@/site.config";
 
-const INSTAGRAM_URL = "https://www.instagram.com/bia.sua.jornada";
-
 type FooterLink = { label: string; href?: string };
 
 function InstagramIcon() {
@@ -54,7 +52,7 @@ export default function Footer() {
         ))}
         <a
           className="foot-social"
-          href={INSTAGRAM_URL}
+          href={siteConfig.instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Instagram da Bia"
