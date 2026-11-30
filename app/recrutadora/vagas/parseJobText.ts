@@ -19,7 +19,7 @@ export type ParsedJob = {
   droppedContact: boolean;
 };
 
-type Section = "title" | "company" | "description" | "requirements" | "benefits" | "salary" | "location" | "schedule" | "model" | "contact";
+type Section = "title" | "company" | "description" | "requirements" | "benefits" | "salary" | "location" | "schedule" | "model" | "contact" | "info";
 
 /** Sem acento e em minúsculas, para comparar. */
 const norm = (s: string) =>
@@ -75,6 +75,9 @@ function cleanLine(raw: string) {
     .replace(/^[\s|•·●▪■◆►▶➤→✓✔*\-–—>_~=%&€£?!\[\]{}"'`^°¢§]+/, "") // marcadores e símbolos no começo
     .replace(/[\s|•·●▪■◆►▶➤→*_~=%&€£\[\]{}"'`^°¢§]+$/, "") // e no fim
     .replace(/\s{2,}/g, " ")
+    .trim()
+    // Ícone de check/bolinha lido como "(9", "(A)", "7)", ")" ou "O" antes do texto
+    .replace(/^(?:[([{]?[A-Za-z0-9]{0,2}[)\]}]\s+|\([A-Za-z0-9]{1,2}\s+|[O0Q9@©®]\s+(?=[A-ZÀ-Ú]))/, "")
     .trim();
 
   // Em linha de CAIXA ALTA, 1-2 letras soltas nas pontas são emoji lido errado ("é ESTAMOS CONTRATANDO! kK")
@@ -118,6 +121,12 @@ function titleCase(s: string) {
     .join(" ");
 }
 
+/** É um título de seção sozinho ("Requisitos", "Principais atividades")? Usado para recuperar títulos em faixas coloridas. */
+export const isSectionHeader = (text: string) => {
+  const h = header(cleanLine(text));
+  return !!h && h.section !== "title" && h.section !== "contact" && !h.rest;
+};
+
 /** Separa "Título: conteúdo". Devolve a seção e o que veio depois dos dois-pontos. */
 function header(line: string): { section: Section; rest: string } | null {
   const n = norm(line);
@@ -159,26 +168,35 @@ function findTags(text: string): string[] {
 }
 
 export function parseJobText(input: string): ParsedJob {
+  const BREAK = "\u0000"; // linha em branco: separa blocos (colunas da arte), nada é juntado por cima dela
   const lines = input
     .replace(/\r/g, "")
     .split("\n")
-    .map(cleanLine)
-    .filter((l) => l && !isNoise(l))
+    .map((l) => (l.trim() ? cleanLine(l) : BREAK))
+    .filter((l) => l === BREAK || (l && !isNoise(l)))
     // Frase quebrada em duas linhas ("experiência com" / "atendimento"): junta de volta
     .reduce<string[]>((acc, l) => {
       const prev = acc[acc.length - 1];
+      if (l === BREAK || prev === BREAK) {
+        acc.push(l);
+        return acc;
+      }
       const caps = (x: string) => x.length <= 30 && !/\d/.test(x) && x === x.toUpperCase() && /[A-ZÀ-Ú]{3}/.test(x);
-      const joinable = prev && !header(l) && !isFiller(norm(l)) && !header(prev) && !isFiller(norm(prev));
+      // Título de seção sozinho ("Requisitos:") não recebe continuação; com conteúdo ("Requisitos: inglês e") recebe
+      const prevHeader = prev ? header(prev) : null;
+      const joinable = prev && !header(l) && !isFiller(norm(l)) && !(prevHeader && !prevHeader.rest) && !isFiller(norm(prev));
       // Frase continuada em minúscula, ou título em CAIXA ALTA quebrado em duas linhas ("AUXILIAR" / "ADMINISTRATIVO")
       if (joinable && ((!/[.:!?;)]$/.test(prev) && /^[a-zà-ú]/.test(l)) || (caps(prev) && caps(l) && !/[.:!?]$/.test(prev))))
         acc[acc.length - 1] = `${prev} ${l}`;
       else acc.push(l);
       return acc;
-    }, []);
+    }, [])
+    .filter((l) => l !== BREAK);
 
   const out: ParsedJob = { droppedContact: false };
-  const bucket: Record<"description" | "requirements" | "benefits" | "schedule" | "location", string[]> = {
+  const bucket: Record<"description" | "info" | "requirements" | "benefits" | "schedule" | "location", string[]> = {
     description: [],
+    info: [],
     requirements: [],
     benefits: [],
     schedule: [],
@@ -187,6 +205,8 @@ export function parseJobText(input: string): ParsedJob {
   let current: Section | null = null;
   let titleLine: string | null = null;
   let sectionLines = 0;
+  // Rótulo sem conteúdo na mesma linha ("Horário:" / "Segunda a sexta"): a próxima linha vem com ele
+  let pendingLabel: string | null = null;
 
   for (const line of lines) {
     const n = norm(line);
@@ -210,6 +230,9 @@ export function parseJobText(input: string): ParsedJob {
         current = null;
       } else if (h.section === "contact") {
         out.droppedContact = true;
+      } else if (h.section === "schedule" && !rest) {
+        pendingLabel = line.replace(/[:\-–\s]+$/, "");
+        current = "info";
       } else if (rest) {
         const key = h.section === "schedule" ? "schedule" : h.section;
         // "Horário: seg a sex" vira uma linha "Horário: ..." na descrição
@@ -231,6 +254,27 @@ export function parseJobText(input: string): ParsedJob {
     if (current === "salary") {
       out.salaryRange = line;
       current = null;
+      continue;
+    }
+
+    if (current === "info" && pendingLabel) {
+      bucket.info.push(`${pendingLabel}: ${line}`);
+      pendingLabel = null;
+      current = null;
+      continue;
+    }
+
+    // Outros rótulos ("Segmento: Saúde", "Nº de vagas: 01") viram linhas de informação na descrição,
+    // e encerram a seção anterior (ex.: o Local acaba quando começa "Segmento:")
+    const label = current !== "requirements" && current !== "benefits" ? line.match(/^([^:\d]{2,28}):\s*(.*)$/) : null;
+    if (label && label[1].trim().split(/\s+/).length <= 4) {
+      if (label[2].trim()) {
+        bucket.info.push(`${label[1].trim()}: ${label[2].trim()}`);
+        current = null;
+      } else {
+        pendingLabel = label[1].trim();
+        current = "info";
+      }
       continue;
     }
 
@@ -256,7 +300,9 @@ export function parseJobText(input: string): ParsedJob {
       continue;
     }
 
-    if (current && current !== "title" && current !== "company" && current !== "model") {
+    if (current === "description") {
+      bucket.description.push(`• ${line}`); // atividades em tópicos, na ordem em que aparecem
+    } else if (current && current !== "title" && current !== "company" && current !== "model" && current !== "info") {
       bucket[current as keyof typeof bucket].push(line);
       sectionLines++;
     } else {
@@ -279,7 +325,9 @@ export function parseJobText(input: string): ParsedJob {
   }
   if (out.salaryRange) {
     // Tira a linha do salário da descrição para não repetir
-    bucket.description = bucket.description.filter((l) => !(out.salaryRange && l.includes(out.salaryRange)));
+    const salary = out.salaryRange;
+    bucket.description = bucket.description.filter((l) => !l.includes(salary));
+    bucket.info = bucket.info.filter((l) => !l.includes(salary));
     out.salaryRange = out.salaryRange.slice(0, 100);
   }
 
@@ -303,7 +351,11 @@ export function parseJobText(input: string): ParsedJob {
   if (bucket.requirements.length) out.requirements = bullets(bucket.requirements);
   if (bucket.benefits.length) out.benefits = bullets(bucket.benefits);
 
-  const desc = [...bucket.description, ...bucket.schedule].join("\n").trim();
+  // Descrição: texto e atividades na ordem da vaga, depois as informações ("Horário: ...")
+  const desc = [bucket.description.join("\n"), [...bucket.schedule, ...bucket.info].join("\n")]
+    .filter((part) => part.trim())
+    .join("\n\n")
+    .trim();
   if (desc) out.description = desc;
 
   const tags = findTags(whole);

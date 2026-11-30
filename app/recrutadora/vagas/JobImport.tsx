@@ -3,78 +3,9 @@
 import { useRef, useState, type ChangeEvent, type ClipboardEvent } from "react";
 import Icon from "../icons";
 import { filledCount, parseJobText, type ParsedJob } from "./parseJobText";
+import { readJobImage } from "./readJobImage";
 
 const MAX_BYTES = 15 * 1024 * 1024;
-
-/** Desenha a imagem com o lado maior em `longest` px, em fundo branco (PNG transparente). */
-function drawScaled(bitmap: ImageBitmap, longest: number) {
-  const scale = longest / Math.max(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas;
-}
-
-/** Só as letras, sem acento, para ver se uma linha já foi lida. */
-const letters = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z]/g, "");
-
-/**
- * Lê o texto de uma imagem no próprio navegador (Tesseract, em português). A imagem não é enviada
- * a nenhum servidor; só os arquivos do leitor e do idioma são baixados (uma vez, depois ficam em cache).
- *
- * São duas leituras: uma no tamanho normal (texto comum) e outra com a imagem reduzida, que pega os
- * títulos em letra muito grande e grossa (o leitor costuma pular esses na leitura normal).
- */
-async function readImageText(file: File, onProgress: (p: number) => void): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const longest = Math.max(bitmap.width, bitmap.height);
-  // Prints pequenos leem melhor ampliados; imagens enormes são reduzidas
-  const full = drawScaled(bitmap, Math.min(3200, Math.max(1600, longest)));
-  const small = longest > 800 ? drawScaled(bitmap, 500) : null;
-
-  let pass = 0;
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("por", 1, {
-    logger: (m: { status: string; progress: number }) => {
-      if (m.status !== "recognizing text") return;
-      onProgress(small ? (pass === 0 ? m.progress * 0.75 : 0.75 + m.progress * 0.25) : m.progress);
-    },
-  });
-  try {
-    let text = (await worker.recognize(full)).data.text;
-    if (small) {
-      pass = 1;
-      const { data } = await worker.recognize(small, {}, { blocks: true });
-      const have = letters(text);
-      const big: string[] = [];
-      for (const block of data.blocks ?? [])
-        for (const paragraph of block.paragraphs) {
-          // Linhas altas (letra grande) que a leitura normal não pegou
-          const lines = paragraph.lines.filter((l) => {
-            const tall = (l.bbox.y1 - l.bbox.y0) / small.height >= 0.04;
-            const key = letters(l.text);
-            return tall && key.length >= 4 && !have.includes(key);
-          });
-          if (lines.length) big.push(lines.map((l) => l.text.trim()).join(" "));
-        }
-      if (big.length) text = `${big.join("\n")}\n${text}`;
-    }
-    return text;
-  } finally {
-    bitmap.close();
-    await worker.terminate();
-  }
-}
 
 type Result = { count: number; droppedContact: boolean };
 
@@ -101,7 +32,7 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
     if (file.size > MAX_BYTES) return setError("Essa imagem é muito grande. Use uma de até 15 MB.");
     setReading(0);
     try {
-      const found = (await readImageText(file, setReading)).trim();
+      const found = (await readJobImage(file, setReading)).trim();
       if (found.replace(/\s/g, "").length < 10) {
         setError("Não conseguimos ler texto nessa imagem. Tente um print mais nítido ou cole o texto da vaga.");
         return;
