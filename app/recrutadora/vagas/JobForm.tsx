@@ -13,6 +13,8 @@ import {
 } from "@/lib/recrutadora/api";
 import Icon from "../icons";
 import { findJobAddress } from "./findJobAddress";
+import JobImport from "./JobImport";
+import type { ParsedJob } from "./parseJobText";
 import { ErrorMessage, Field, RequiredNote, useFieldErrors, type Rules } from "../ui";
 
 const JobLocationMap = dynamic(() => import("./JobLocationMap"), {
@@ -93,6 +95,9 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
   const search = useRef<AbortController | null>(null);
   useEffect(() => () => search.current?.abort(), []);
   const [pointCleared, setPointCleared] = useState(false);
+  // Campos preenchidos pela imagem/texto da vaga: ficam destacados até a recrutadora mexer neles
+  const [auto, setAuto] = useState<Set<string>>(() => new Set());
+  const input = (key: string) => `rp-input${auto.has(key) ? " rp-auto" : ""}`;
   const [pointError, setPointError] = useState<string | null>(null);
   const hasWorkplace = v.workModel !== "remote";
   const address = v.location.trim();
@@ -161,6 +166,33 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
       setPointError(null);
     }
     if (fields.errors[key]) fields.setErrors(({ [key]: _, ...rest }) => rest);
+    if (auto.has(key)) setAuto((prev) => new Set([...prev].filter((k) => k !== key)));
+  };
+
+  /** Preenche com o que veio da imagem ou do texto colado; o que não foi encontrado fica como está. */
+  const applyImport = (p: ParsedJob) => {
+    const keys = (["title", "companyName", "description", "workModel", "location", "salaryRange", "requirements", "benefits"] as const).filter(
+      (k) => p[k]
+    );
+    // Campos que a leitura anterior preencheu e esta não achou voltam a ficar vazios (não sobra nada da outra vaga)
+    const stale = [...auto].filter((k) => !keys.includes(k as (typeof keys)[number]) && k !== "workModel" && k !== "affirmativeTags");
+    setV((prev) => ({
+      ...prev,
+      ...Object.fromEntries(stale.map((k) => [k, k === "companyName" ? defaultCompany ?? "" : ""])),
+      ...Object.fromEntries(keys.map((k) => [k, p[k]])),
+    }));
+    if (p.tags?.length) setTags(p.tags);
+    else if (auto.has("affirmativeTags")) setTags(["geral"]);
+    setAuto(new Set([...keys, ...(p.tags?.length ? ["affirmativeTags"] : [])]));
+    fields.setErrors({});
+    // Endereço novo: o ponto do mapa precisa ser buscado e confirmado de novo
+    if (keys.includes("location")) {
+      cancelSearch();
+      setSuggestion(null);
+      setDraftPoint(null);
+      setPointError(null);
+    }
+    setStep(0);
   };
   // "Geral" e as opções específicas se excluem: marcar uma desmarca a outra; sem nenhuma, volta para Geral
   const toggleTag = (tag: string) =>
@@ -243,6 +275,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
   return (
     <div className="rp-editor">
       <form className="rp-stack lg" onSubmit={submit} noValidate>
+        {!editing && <JobImport onApply={applyImport} />}
         <ol className="rp-steps" aria-label="Etapas">
           {STEPS.map((s, i) => (
             <li key={s.title}>
@@ -268,10 +301,10 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               <RequiredNote />
             </div>
             <Field label="Título da vaga" name="title" required error={fields.errors.title}>
-              <input className="rp-input" maxLength={150} placeholder="Ex.: Assistente administrativa" value={v.title} onChange={set("title")} />
+              <input className={input("title")} maxLength={150} placeholder="Ex.: Assistente administrativa" value={v.title} onChange={set("title")} />
             </Field>
             <Field label="Empresa" name="companyName" required hint="Vem do seu perfil; pode trocar só nesta vaga." error={fields.errors.companyName}>
-              <input className="rp-input" maxLength={100} value={v.companyName} onChange={set("companyName")} />
+              <input className={input("companyName")} maxLength={100} value={v.companyName} onChange={set("companyName")} />
             </Field>
             <Field
               label="Descrição"
@@ -280,7 +313,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               hint="Mínimo 10 caracteres. Conte o dia a dia, as responsabilidades e o que a vaga oferece."
               error={fields.errors.description}
             >
-              <textarea className="rp-input" rows={7} value={v.description} onChange={set("description")} />
+              <textarea className={input("description")} rows={7} value={v.description} onChange={set("description")} />
             </Field>
             <span className={`rp-count${descLength < DESCRIPTION_MIN ? " low" : ""}`} style={{ marginTop: -12 }}>
               {descLength} {descLength === 1 ? "caractere" : "caracteres"}
@@ -290,7 +323,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               <legend>
                 Modelo de trabalho <span className="req" style={{ color: "var(--coral-deep)" }} aria-hidden="true">*</span>
               </legend>
-              <div className="rp-chips">
+              <div className={`rp-chips${auto.has("workModel") ? " rp-auto" : ""}`}>
                 {(Object.keys(WORK_MODEL_LABEL) as WorkModel[]).map((m) => (
                   <label key={m} className="rp-chip">
                     <input type="radio" name="workModel" value={m} checked={v.workModel === m} onChange={set("workModel")} />
@@ -316,7 +349,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
                 error={fields.errors.location}
               >
                 <input
-                  className="rp-input"
+                  className={input("location")}
                   placeholder={hasWorkplace ? "Av. Paulista, 1578, São Paulo, SP, 01310-200" : undefined}
                   value={v.location}
                   onChange={set("location")}
@@ -329,7 +362,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
                 />
               </Field>
               <Field label="Faixa salarial" name="salaryRange" hint="Ex.: R$ 3.000 a R$ 4.000" error={fields.errors.salaryRange}>
-                <input className="rp-input" value={v.salaryRange} onChange={set("salaryRange")} />
+                <input className={input("salaryRange")} value={v.salaryRange} onChange={set("salaryRange")} />
               </Field>
             </div>
             {hasWorkplace && (
@@ -378,14 +411,14 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               </section>
             )}
             <Field label="Requisitos" name="requirements" error={fields.errors.requirements}>
-              <textarea className="rp-input" rows={4} value={v.requirements} onChange={set("requirements")} />
+              <textarea className={input("requirements")} rows={4} value={v.requirements} onChange={set("requirements")} />
             </Field>
             <Field label="Benefícios" name="benefits" error={fields.errors.benefits}>
-              <textarea className="rp-input" rows={3} value={v.benefits} onChange={set("benefits")} />
+              <textarea className={input("benefits")} rows={3} value={v.benefits} onChange={set("benefits")} />
             </Field>
             <fieldset className="rp-fieldset">
               <legend>Vaga afirmativa para</legend>
-              <div className="rp-chips">
+              <div className={`rp-chips${auto.has("affirmativeTags") ? " rp-auto" : ""}`}>
                 {Object.entries(TAG_LABEL).map(([value, label]) => (
                   <label key={value} className="rp-chip">
                     <input type="checkbox" checked={tags.includes(value)} onChange={() => toggleTag(value)} />
