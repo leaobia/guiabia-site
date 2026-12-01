@@ -144,7 +144,8 @@ function header(line: string): { section: Section; rest: string } | null {
   return null;
 }
 
-const bullets = (lines: string[]) => lines.map((l) => (lines.length > 1 ? `• ${l}` : l)).join("\n");
+// Requisitos e benefícios: um item por linha, sem marcador (o app já coloca o marcador em cada linha)
+const bullets = (lines: string[]) => lines.join("\n");
 
 function findWorkModel(text: string): WorkModel | undefined {
   const n = norm(text);

@@ -43,6 +43,16 @@ type Values = {
 
 const DESCRIPTION_MIN = 10;
 
+/**
+ * Itens de requisitos/benefícios: uma linha por item, sem marcador no começo ("•", "-", "*"…),
+ * porque o app já coloca o marcador em cada linha (senão aparece duplicado).
+ */
+const listItems = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[•·●▪■◦►▶➤✓✔*]+|[-–—](?=\s))\s*/, "").trim())
+    .filter(Boolean);
+
 const STEPS: { title: string; rules: Partial<Record<keyof Values, Rules>> }[] = [
   {
     title: "Sobre",
@@ -193,6 +203,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
       setPointError(null);
     }
     setStep(0);
+    return (p.workModel ?? v.workModel) !== "remote";
   };
   // "Geral" e as opções específicas se excluem: marcar uma desmarca a outra; sem nenhuma, volta para Geral
   const toggleTag = (tag: string) =>
@@ -249,7 +260,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
     };
     // Na edição, "" apaga o campo; na criação, campo vazio nem vai
     for (const k of ["requirements", "benefits", "salaryRange", "location"] as const) {
-      if (t(v[k]) || editing) data[k] = t(v[k]);
+      const value = k === "requirements" || k === "benefits" ? listItems(v[k]).join("\n") : t(v[k]);
+      if (value || editing) data[k] = value;
     }
     if (editing && initial?.status !== "archived") data.status = v.status;
 
@@ -367,7 +379,16 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
             </div>
             {hasWorkplace && (
               <section className="rp-stack" aria-label="Ponto no mapa">
-                <h3>Ponto no mapa</h3>
+                <h3>Ponto no mapa <span className="rp-muted" style={{ fontWeight: 600, fontSize: ".9rem" }}>(opcional)</span></h3>
+                {!confirmed && !draftPoint && (
+                  <div className="rp-notice" role="note">
+                    <Icon name="pin" size={22} />
+                    <span>
+                      Vaga presencial ou híbrida? Busque o endereço e confirme o ponto exato no mapa. Com ele, a vaga aparece para
+                      as candidatas que moram perto.
+                    </span>
+                  </div>
+                )}
                 <div>
                   <button type="button" className="rp-btn secondary" onClick={findAddress} disabled={!address || searching || busy}>
                     {searching ? "Buscando endereço…" : "Buscar endereço no mapa"}
@@ -410,10 +431,10 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
                 </div>
               </section>
             )}
-            <Field label="Requisitos" name="requirements" error={fields.errors.requirements}>
+            <Field label="Requisitos" name="requirements" hint="Um item por linha. O app já coloca o marcador em cada item." error={fields.errors.requirements}>
               <textarea className={input("requirements")} rows={4} value={v.requirements} onChange={set("requirements")} />
             </Field>
-            <Field label="Benefícios" name="benefits" error={fields.errors.benefits}>
+            <Field label="Benefícios" name="benefits" hint="Um item por linha." error={fields.errors.benefits}>
               <textarea className={input("benefits")} rows={3} value={v.benefits} onChange={set("benefits")} />
             </Field>
             <fieldset className="rp-fieldset">
@@ -513,13 +534,13 @@ function JobPreview({ v, tags }: { v: Values; tags: string[] }) {
             {v.requirements.trim() && (
               <div className="rp-app-section">
                 <b>Requisitos</b>
-                <p className="rp-pre">{v.requirements.trim()}</p>
+                <p className="rp-pre">{listItems(v.requirements).map((l) => `• ${l}`).join("\n")}</p>
               </div>
             )}
             {v.benefits.trim() && (
               <div className="rp-app-section">
                 <b>Benefícios</b>
-                <p className="rp-pre">{v.benefits.trim()}</p>
+                <p className="rp-pre">{listItems(v.benefits).map((l) => `• ${l}`).join("\n")}</p>
               </div>
             )}
             <span className="rp-app-btn">Quero me candidatar</span>

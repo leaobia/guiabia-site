@@ -7,10 +7,10 @@ import { readJobImage } from "./readJobImage";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
-type Result = { count: number; droppedContact: boolean };
+type Result = { count: number; droppedContact: boolean; workplace: boolean };
 
 /** Bloco opcional no topo da vaga nova: enviar a imagem da vaga ou colar o texto e preencher o formulário. */
-export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) => void }) {
+export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) => boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -27,8 +27,9 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
   const apply = (source: string) => {
     const parsed = parseJobText(source);
     const count = filledCount(parsed);
-    setResult({ count, droppedContact: parsed.droppedContact });
-    if (count) onApply(parsed);
+    // onApply devolve se a vaga ficou presencial ou híbrida (aí vale marcar o ponto no mapa)
+    const workplace = count ? onApply(parsed) : false;
+    setResult({ count, droppedContact: parsed.droppedContact, workplace });
   };
 
   const readFile = async (file: File) => {
@@ -161,8 +162,8 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
         <div className={result.count ? "rp-ok" : "rp-alert"} role="status">
           {result.count ? (
             <>
-              Preenchemos {result.count} {result.count === 1 ? "campo" : "campos"} (destacados em lilás). Revise tudo antes de
-              publicar, inclusive a etapa Detalhes. Se algo saiu errado, corrija o texto acima e preencha de novo.
+              Preenchemos {result.count} {result.count === 1 ? "campo" : "campos"} (destacados em lilás). Agora é só revisar os
+              dados de cada etapa e publicar. Se algo saiu errado, corrija o texto acima e preencha de novo.
             </>
           ) : (
             "Não reconhecemos os campos nesse texto. Copie as partes que quiser para o formulário."
@@ -170,6 +171,15 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
           {result.droppedContact && (
             <> Deixamos de fora e-mails e telefones de contato: as candidaturas chegam pelo app.</>
           )}
+        </div>
+      )}
+      {result && result.count > 0 && result.workplace && (
+        <div className="rp-notice" role="note">
+          <Icon name="pin" size={22} />
+          <span>
+            Vaga presencial ou híbrida: na etapa <strong>Detalhes</strong>, busque o endereço e confirme o ponto no mapa. Assim a
+            vaga aparece para as candidatas que moram perto. É opcional, mas ajuda muito.
+          </span>
         </div>
       )}
     </section>
