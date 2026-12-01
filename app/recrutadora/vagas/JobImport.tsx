@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type ClipboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ClipboardEvent } from "react";
 import Icon from "../icons";
 import { filledCount, parseJobText, type ParsedJob } from "./parseJobText";
 import { readJobImage } from "./readJobImage";
@@ -17,6 +17,12 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
   const [reading, setReading] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  // Miniatura da imagem escolhida, para conferir se é a vaga certa (fica só no aparelho)
+  const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+  }, [preview]);
 
   const apply = (source: string) => {
     const parsed = parseJobText(source);
@@ -30,6 +36,7 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
     setResult(null);
     if (!file.type.startsWith("image/")) return setError("Escolha uma imagem (JPG, PNG ou print da tela).");
     if (file.size > MAX_BYTES) return setError("Essa imagem é muito grande. Use uma de até 15 MB.");
+    setPreview({ url: URL.createObjectURL(file), name: file.name || "Imagem colada" });
     setReading(0);
     try {
       const found = (await readJobImage(file, setReading)).trim();
@@ -101,6 +108,24 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
         <div className="rp-import-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((reading ?? 0) * 100)} aria-label="Lendo a imagem">
           <span style={{ width: `${Math.max(4, (reading ?? 0) * 100)}%` }} />
         </div>
+      )}
+      {preview && (
+        <figure className="rp-import-preview">
+          <a href={preview.url} target="_blank" rel="noopener noreferrer" title="Ver a imagem em tamanho maior">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={preview.url} alt="Imagem da vaga enviada" />
+          </a>
+          <figcaption>
+            <strong>{busy ? "Lendo esta imagem" : "Imagem usada no preenchimento"}</strong>
+            <span>{preview.name}</span>
+            <span className="rp-muted">Confira se é a vaga certa. Toque na imagem para ver maior.</span>
+            {!busy && (
+              <button type="button" className="rp-btn small secondary" onClick={() => fileRef.current?.click()}>
+                <Icon name="camera" size={16} /> Trocar imagem
+              </button>
+            )}
+          </figcaption>
+        </figure>
       )}
       <p className="rp-cc-privacy">
         <Icon name="check" size={18} />
