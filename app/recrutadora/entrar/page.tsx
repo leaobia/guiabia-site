@@ -30,7 +30,7 @@ export default function Entrar() {
   };
 
   return (
-    <AuthCard title="Que bom ver você de novo" intro="Entre com a mesma conta do app Guia BIA.">
+    <AuthCard title="Que bom ver você de novo" intro="Entre com a mesma conta do app GuiaBia.">
       <FounderBanner compact />
       <form className="rp-stack" onSubmit={submit} onInput={fields.clearOnInput} noValidate>
         <ErrorMessage error={error} />

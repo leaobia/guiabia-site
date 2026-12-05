@@ -37,7 +37,7 @@ export default function Cadastro() {
   return (
     <AuthCard
       title="Crie sua conta"
-      intro="Publique vagas e receba candidaturas de mulheres no Guia BIA. Se você já usa o app, entre com a mesma conta."
+      intro="Publique vagas e receba candidaturas de mulheres no GuiaBia. Se você já usa o app, entre com a mesma conta."
     >
       <FounderBanner compact />
       <form className="rp-stack" onSubmit={submit} onInput={fields.clearOnInput} noValidate>

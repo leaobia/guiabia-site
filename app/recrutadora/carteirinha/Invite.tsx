@@ -66,7 +66,7 @@ export function FounderCardInvite({ user }: { user: User | null }) {
         <span className="rp-founder-tag">Recrutadora Fundadora</span>
         <h2 id="cc-invite-title">Você faz parte do começo! 💜</h2>
         <p className="rp-muted">
-          Como uma das primeiras recrutadoras do Guia BIA, você pode gerar sua carteirinha exclusiva de Recrutadora
+          Como uma das primeiras recrutadoras do GuiaBia, você pode gerar sua carteirinha exclusiva de Recrutadora
           Fundadora e compartilhar esse momento nas suas redes sociais.
         </p>
         <div className="rp-modal-actions">

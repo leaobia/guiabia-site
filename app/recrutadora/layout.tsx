@@ -3,8 +3,8 @@ import PortalProvider from "./PortalProvider";
 import "./portal.css";
 
 export const metadata: Metadata = {
-  title: "Portal da Recrutadora | Guia BIA",
-  description: "Publique vagas para mulheres e acompanhe as candidatas no Guia BIA.",
+  title: "Portal da Recrutadora | GuiaBia",
+  description: "Publique vagas para mulheres e acompanhe as candidatas no GuiaBia.",
   robots: { index: false },
 };
 

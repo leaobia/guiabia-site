@@ -130,7 +130,7 @@ export default function JobImport({ onApply }: { onApply: (parsed: ParsedJob) =>
       )}
       <p className="rp-cc-privacy">
         <Icon name="check" size={18} />
-        <span>A imagem é lida aqui no seu aparelho e não é enviada para o Guia BIA. A primeira leitura pode levar alguns segundos.</span>
+        <span>A imagem é lida aqui no seu aparelho e não é enviada para o GuiaBia. A primeira leitura pode levar alguns segundos.</span>
       </p>
 
       <div className="rp-field">

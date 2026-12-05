@@ -298,7 +298,7 @@ export default function Assinatura() {
                 <p className="rp-muted">
                   {selected?.title}: {selected?.priceFormatted}
                   {reactivating && accessEnd ? `, a partir de ${formatDate(accessEnd)}` : ""}. Pagamento seguro pelo
-                  Mercado Pago; o Guia BIA não recebe os dados do seu cartão.
+                  Mercado Pago; o GuiaBia não recebe os dados do seu cartão.
                 </p>
               </div>
               <Field
@@ -365,7 +365,7 @@ function ActivePlan({
   const renewalOff = sub?.status === "cancelled" && !scheduled;
   return (
     <div className="rp-stack" style={{ maxWidth: 720 }}>
-      {justSubscribed && <Success>Assinatura confirmada! Obrigada por confiar no Guia BIA.</Success>}
+      {justSubscribed && <Success>Assinatura confirmada! Obrigada por confiar no GuiaBia.</Success>}
       {justReactivated && <Success>Assinatura reativada! Nada foi cobrado agora.</Success>}
       <section className="rp-card rp-stack">
         <div className="rp-between">

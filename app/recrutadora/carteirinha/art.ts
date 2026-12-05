@@ -104,7 +104,7 @@ function heart(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number,
   ctx.restore();
 }
 
-/** Flor do logo do Guia BIA (a mesma do /logo.svg), sem o quadrado de fundo. */
+/** Flor do logo do GuiaBia (a mesma do /logo.svg), sem o quadrado de fundo. */
 function flower(ctx: CanvasRenderingContext2D, cx: number, cy: number, unit: number, petal: string, center: string, dot: string) {
   const pts: [number, number][] = [
     [0, -9],
@@ -129,7 +129,7 @@ function flower(ctx: CanvasRenderingContext2D, cx: number, cy: number, unit: num
   ctx.fill();
 }
 
-/** Logo do Guia BIA: o mesmo desenho do /logo.svg (64×64), em qualquer tamanho. */
+/** Logo do GuiaBia: o mesmo desenho do /logo.svg (64×64), em qualquer tamanho. */
 function logo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, font: string) {
   const u = size / 64;
   ctx.save();
@@ -243,7 +243,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, d: CardData) {
   ctx.fillStyle = "#fff";
   ctx.font = `800 44px ${font}`;
   ctx.textAlign = "left";
-  ctx.fillText("Guia BIA", 186, 104);
+  ctx.fillText("GuiaBia", 186, 104);
   ctx.fillStyle = C.glow;
   ctx.font = `600 24px ${font}`;
   ctx.fillText("Portal da Recrutadora", 187, 140);

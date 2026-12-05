@@ -114,7 +114,7 @@ export default function Vagas() {
             <h2>Sua primeira vaga começa aqui</h2>
             <p className="rp-muted">
               Tem muita mulher talentosa esperando uma oportunidade. Publique uma vaga e a gente leva até
-              elas pelo app Guia BIA.
+              elas pelo app GuiaBia.
             </p>
             <Link className="rp-btn coral" href={NEW_JOB}>
               <Icon name="plus" size={18} /> Publicar a primeira vaga

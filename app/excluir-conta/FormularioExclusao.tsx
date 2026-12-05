@@ -25,9 +25,9 @@ export default function FormularioExclusao({ emailDestino, prazo }: Props) {
     const email = String(dados.get("email") ?? "").trim();
     const motivo = String(dados.get("motivo") ?? "").trim();
 
-    const assunto = "Pedido de exclusão de conta – Guia BIA";
+    const assunto = "Pedido de exclusão de conta – GuiaBia";
     const corpo = [
-      "Olá, quero excluir a minha conta do Guia BIA e os dados associados a ela.",
+      "Olá, quero excluir a minha conta do GuiaBia e os dados associados a ela.",
       "",
       `E-mail da conta: ${email}`,
       `Motivo: ${motivo || "(não informado)"}`,

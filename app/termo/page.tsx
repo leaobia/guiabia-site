@@ -30,7 +30,7 @@ export default function Termos() {
         Bem-vinda aos Termos de Uso da plataforma Bia. Estes Termos regulam o
         acesso e a utilização do nosso aplicativo, dos conteúdos, das trilhas
         de conhecimento, da área de comunidade e dos serviços relacionados. O
-        aplicativo Guia BIA é desenvolvido e oferecido por {DESENVOLVEDORA}.
+        aplicativo GuiaBia é desenvolvido e oferecido por {DESENVOLVEDORA}.
       </p>
       <p>
         Ao acessar ou utilizar o aplicativo, você concorda com os termos

@@ -1,4 +1,4 @@
-// Cliente da API do Guia BIA para o Portal da Recrutadora (só roda no navegador).
+// Cliente da API do GuiaBia para o Portal da Recrutadora (só roda no navegador).
 // Sessão via Bearer token guardado no localStorage; a API não usa cookies.
 
 // Aceita a URL com ou sem /api/v1 no final

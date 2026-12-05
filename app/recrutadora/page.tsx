@@ -15,7 +15,7 @@ const BENEFITS: { icon: IconName; tone: string; title: string; text: string }[] 
     icon: "heart",
     tone: "coral",
     title: "Vagas para mulheres",
-    text: "Sua vaga aparece no app Guia BIA, para mulheres que buscam trabalho, recolocação ou um novo começo.",
+    text: "Sua vaga aparece no app GuiaBia, para mulheres que buscam trabalho, recolocação ou um novo começo.",
   },
   {
     icon: "sparkle",
@@ -68,7 +68,7 @@ export default function Apresentacao() {
                 <Icon name="briefcase" size={16} /> Para empresas e recrutadoras
               </span>
               <h1>
-                Contrate mulheres <em>incríveis</em> pelo Guia BIA.
+                Contrate mulheres <em>incríveis</em> pelo GuiaBia.
               </h1>
               <p className="lead">
                 Publique suas vagas no app que acolhe e conecta mulheres a estudo, trabalho e renda. Comece
@@ -115,7 +115,7 @@ export default function Apresentacao() {
 
         <section className="rp-section">
           <div className="wrap rp-stack lg">
-            <h2>Por que publicar no Guia BIA?</h2>
+            <h2>Por que publicar no GuiaBia?</h2>
             <div className="rp-grid three">
               {benefits.map((b) => (
                 <article key={b.title} className={`rp-card rp-benefit ${b.tone}`}>
@@ -152,7 +152,7 @@ export default function Apresentacao() {
           <div className="wrap">
             <div className="rp-cta-band">
               <Avatar size={96} state="thinking" dot={false} />
-              <h2>Sua próxima contratação pode estar no Guia BIA.</h2>
+              <h2>Sua próxima contratação pode estar no GuiaBia.</h2>
               <p>
                 {founder
                   ? `${FOUNDER_FREE}: cadastre-se até 31/01/2027 e publique vagas sem pagar nada.`

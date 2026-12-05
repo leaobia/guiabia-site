@@ -15,7 +15,7 @@ export const Brand = ({ href = "/recrutadora" }: { href?: string }) => (
   <Link href={href} className="rp-brand">
     <img src="/logo.svg" alt="" width={38} height={38} />
     <span>
-      Guia BIA
+      GuiaBia
       <small>Portal da Recrutadora</small>
     </span>
   </Link>
@@ -29,7 +29,7 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: Re
       <aside className="rp-auth-side">
         <Avatar size={120} state="greeting" float />
         <h2>Vagas para mulheres, com quem quer contratar mulheres.</h2>
-        <p>Publique suas vagas no app Guia BIA e acompanhe cada candidata em um só lugar.</p>
+        <p>Publique suas vagas no app GuiaBia e acompanhe cada candidata em um só lugar.</p>
         <ul>
           <li>
             <span className="ico"><Icon name="sparkle" size={18} /></span>

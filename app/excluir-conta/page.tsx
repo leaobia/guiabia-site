@@ -4,9 +4,9 @@ import { siteConfig } from "@/site.config";
 import FormularioExclusao from "./FormularioExclusao";
 
 export const metadata = {
-  title: "Excluir conta – Guia BIA",
+  title: "Excluir conta – GuiaBia",
   description:
-    "Como excluir a sua conta do Guia BIA e quais dados são apagados ou mantidos.",
+    "Como excluir a sua conta do GuiaBia e quais dados são apagados ou mantidos.",
 };
 
 const DESENVOLVEDORA = "BIANCA PEREIRA LEÃO";
@@ -43,9 +43,9 @@ export default function ExcluirConta() {
           lineHeight: 1.65,
         }}
       >
-        <h1 style={h1Style}>Excluir conta – Guia BIA</h1>
+        <h1 style={h1Style}>Excluir conta – GuiaBia</h1>
         <p className="muted">
-          Aplicativo Guia BIA, desenvolvido por {DESENVOLVEDORA}.
+          Aplicativo GuiaBia, desenvolvido por {DESENVOLVEDORA}.
         </p>
         <p>
           Você pode pedir a exclusão da sua conta e dos dados associados a ela
@@ -55,7 +55,7 @@ export default function ExcluirConta() {
 
         <h2 style={h2Style}>Pelo aplicativo</h2>
         <ol>
-          <li>Abra o Guia BIA e entre na sua conta.</li>
+          <li>Abra o GuiaBia e entre na sua conta.</li>
           <li>
             Vá em <strong>Configurações</strong>.
           </li>

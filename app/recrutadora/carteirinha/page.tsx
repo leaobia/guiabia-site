@@ -12,9 +12,9 @@ import { ART_H, ART_W, clampFraming, DEFAULT_FRAMING, drawCard, toArtScale, type
 
 const INSTAGRAM = siteConfig.instagramHandle;
 const CAPTION =
-  `Agora é oficial: sou Recrutadora Fundadora do Guia BIA! 💜\n` +
+  `Agora é oficial: sou Recrutadora Fundadora do GuiaBia! 💜\n` +
   `Eu faço parte do começo de uma comunidade que conecta mulheres a oportunidades de trabalho.\n\n` +
-  `@${INSTAGRAM} #GuiaBIA #RecrutadoraFundadora #VagasParaMulheres`;
+  `@${INSTAGRAM} #GuiaBia #RecrutadoraFundadora #VagasParaMulheres`;
 const FILE_NAME = "carteirinha-recrutadora-fundadora.jpg";
 const MAX_BYTES = 25 * 1024 * 1024;
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -191,7 +191,7 @@ export default function Carteirinha() {
           <Avatar size={110} state="thinking" dot={false} />
           <h1 style={{ fontSize: "1.6rem" }}>Carteirinha de Recrutadora Fundadora</h1>
           <p className="rp-muted">
-            A carteirinha é exclusiva para as recrutadoras que criaram a conta até 31/01/2027, as primeiras do Guia BIA.
+            A carteirinha é exclusiva para as recrutadoras que criaram a conta até 31/01/2027, as primeiras do GuiaBia.
           </p>
           <Link className="rp-btn" href={HOME}>
             Voltar para as vagas
@@ -212,7 +212,7 @@ export default function Carteirinha() {
           <span className="rp-founder-tag" style={{ justifySelf: "start" }}>Recrutadora Fundadora 💜</span>
           <h1>Sua carteirinha de Recrutadora Fundadora</h1>
           <p className="rp-muted">
-            Você faz parte do começo do Guia BIA. Coloque sua foto, gere a arte e compartilhe esse momento nas suas redes.
+            Você faz parte do começo do GuiaBia. Coloque sua foto, gere a arte e compartilhe esse momento nas suas redes.
           </p>
         </div>
 
