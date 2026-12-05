@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Avatar from "@/components/Avatar";
 import Footer from "@/components/Footer";
+import { siteConfig } from "@/site.config";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -39,8 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!business) {
     return {
-      title: "Empreendimento no app Bia",
-      description: "Abra este link no celular com o app Bia instalado.",
+      title: "Empreendimento no app Guia BIA",
+      description: "Abra este link no celular com o app Guia BIA instalado.",
       robots: { index: false },
     };
   }
@@ -82,15 +83,18 @@ export default async function Negocio({ params }: Props) {
           <Avatar size={150} state="greeting" float />
           <h2>
             {business
-              ? `${business.name} está no app Bia.`
-              : "Esse empreendimento está no app Bia."}
+              ? `${business.name} está no app Guia BIA.`
+              : "Esse empreendimento está no app Guia BIA."}
           </h2>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch" }}>
             Se o app estiver instalado neste celular, toque no botão para ver produtos, contatos e solicitar agendamento.
           </p>
-          <a className="btn" href={appLink}>Abrir no app Bia</a>
+          <div className="ctas">
+            <a className="btn" href={appLink}>Abrir no app Guia BIA</a>
+            <a className="btn ghost" href={siteConfig.playStoreUrl}>Baixar na Google Play</a>
+          </div>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch", fontSize: ".95rem" }}>
-            Sem o app instalado, não é possível ver o empreendimento por aqui.
+            Ainda não tem o app? Baixe na Google Play e depois abra este link de novo para ver o empreendimento.
           </p>
         </div>
       </div>
