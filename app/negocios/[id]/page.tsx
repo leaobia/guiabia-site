@@ -40,16 +40,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!business) {
     return {
-      title: "Empreendimento no app Guia BIA",
-      description: "Abra este link no celular com o app Guia BIA instalado.",
+      title: "Empreendimento no app GuiaBia",
+      description: "Abra este link no celular com o app GuiaBia instalado.",
       robots: { index: false },
     };
   }
 
-  const title = `${business.name} | Guia BIA`;
+  const title = `${business.name} | GuiaBia`;
   const description = (
     business.description?.trim() ||
-    `Conheça ${business.name} no Guia BIA, comunidade de apoio e empreendedorismo feminino.`
+    `Conheça ${business.name} no GuiaBia, comunidade de apoio e empreendedorismo feminino.`
   ).slice(0, 160);
 
   const candidate = business.coverImageUrl || business.logoUrl;
@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: `https://app.guiabia.com.br/negocios/${encodeURIComponent(id)}`,
-      siteName: "Guia BIA",
+      siteName: "GuiaBia",
       images: [{ url: image, width: 1200, height: 630, alt: business.name }],
       type: "website",
     },
@@ -83,14 +83,14 @@ export default async function Negocio({ params }: Props) {
           <Avatar size={150} state="greeting" float />
           <h2>
             {business
-              ? `${business.name} está no app Guia BIA.`
-              : "Esse empreendimento está no app Guia BIA."}
+              ? `${business.name} está no app GuiaBia.`
+              : "Esse empreendimento está no app GuiaBia."}
           </h2>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch" }}>
             Se o app estiver instalado neste celular, toque no botão para ver produtos, contatos e solicitar agendamento.
           </p>
           <div className="ctas">
-            <a className="btn" href={appLink}>Abrir no app Guia BIA</a>
+            <a className="btn" href={appLink}>Abrir no app GuiaBia</a>
             <a className="btn ghost" href={siteConfig.playStoreUrl}>Baixar na Google Play</a>
           </div>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch", fontSize: ".95rem" }}>

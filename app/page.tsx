@@ -61,7 +61,7 @@ export default function Home() {
       <section className="block">
         <div className="wrap">
           <div className="emergency">
-            <b>Em perigo agora?</b> Ligue <a href="tel:190">190</a> (Polícia) ou <a href="tel:180">180</a> (Central de Atendimento à Mulher). O app Bia não substitui o atendimento de emergência.
+            <b>Em perigo agora?</b> Ligue <a href="tel:190">190</a> (Polícia) ou <a href="tel:180">180</a> (Central de Atendimento à Mulher). O app GuiaBia não substitui o atendimento de emergência.
           </div>
         </div>
       </section>

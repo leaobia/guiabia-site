@@ -7,8 +7,8 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Vaga compartilhada no app Guia BIA",
-    description: "Abra este link no celular com o app Guia BIA instalado para ver a vaga.",
+    title: "Vaga compartilhada no app GuiaBia",
+    description: "Abra este link no celular com o app GuiaBia instalado para ver a vaga.",
     robots: { index: false },
   };
 }
@@ -21,10 +21,10 @@ export default async function Vaga({ params }: Props) {
       <div className="final" style={{ minHeight: "80vh", display: "grid", alignItems: "center" }}>
         <div className="wrap">
           <Avatar size={150} state="greeting" float />
-          <h2>Essa vaga está no app Guia BIA.</h2>
+          <h2>Essa vaga está no app GuiaBia.</h2>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch" }}>Se o app estiver instalado neste celular, toque no botão para abrir a vaga.</p>
           <div className="ctas">
-            <a className="btn" href={appLink}>Abrir no app Guia BIA</a>
+            <a className="btn" href={appLink}>Abrir no app GuiaBia</a>
             <a className="btn ghost" href={siteConfig.playStoreUrl}>Baixar na Google Play</a>
           </div>
           <p style={{ margin: 0, color: "var(--glow)", maxWidth: "40ch", fontSize: ".95rem" }}>Ainda não tem o app? Baixe na Google Play e depois abra este link de novo para ver a vaga.</p>
