@@ -66,6 +66,13 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="block support-band">
+        <div className="wrap">
+          <p><b>Gosta da Bia?</b> O GuiaBia é um projeto independente. Você pode ajudar a mantê-lo no ar com um Pix de qualquer valor.</p>
+          <a className="btn solid" href="/apoie">Apoie o projeto</a>
+        </div>
+      </section>
+
       <div className="final">
         <div className="wrap">
           <Avatar size={140} state="greeting" float />
@@ -74,7 +81,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="wrap"><Footer /></div>
+      <div className="wrap"><Footer support /></div>
     </main>
   );
 }

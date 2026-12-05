@@ -7,5 +7,12 @@ export const siteConfig = {
   apkUrl: "",      
   privacyUrl: "/privacidade",   
   termsUrl: "/termo",     
-  contactEmail: "bia.comunidade.feminina@gmail.com", 
+  contactEmail: "bia.comunidade.feminina@gmail.com",
+  // Página /apoie (só no site; não linkar no app nem nas páginas que o app abre)
+  supportUrl: "/apoie",
+  pix: {
+    key: "bia.comunidade.feminina@gmail.com",
+    name: "Bianca Pereira Leao", // titular da conta (aparece no QR Code)
+    city: "Barueri",
+  },
 };

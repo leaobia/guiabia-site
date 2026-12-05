@@ -1,0 +1,33 @@
+"use client";
+
+import { useState } from "react";
+
+/** Botão que copia um texto (código Pix ou chave) e confirma na tela. */
+export default function CopyButton({ text, label, ghost = false }: { text: string; label: string; ghost?: boolean }) {
+  const [done, setDone] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Navegador sem acesso à área de transferência: seleciona um campo temporário e copia
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    setDone(true);
+    setTimeout(() => setDone(false), 2500);
+  };
+
+  return (
+    <button type="button" className={ghost ? "btn ghost-dark" : "btn solid"} onClick={copy}>
+      <span aria-live="polite">{done ? "Copiado!" : label}</span>
+    </button>
+  );
+}
