@@ -1,10 +1,11 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import QRCode from "qrcode";
 import Avatar from "@/components/Avatar";
 import Footer from "@/components/Footer";
 import { pixCode } from "@/lib/pix";
 import { siteConfig } from "@/site.config";
-import CopyButton from "./CopyButton";
+import CopyButton from "@/components/CopyButton";
 
 // Doação só no site: esta página não é linkada no app nem nas páginas que o app abre.
 
@@ -28,9 +29,9 @@ export default async function Apoie() {
       <div className="hero">
         <div className="wrap">
           <div className="top">
-            <a href="/" className="top-home">
+            <Link href="/" className="top-home">
               <img src="/logo.svg" alt="" width={38} height={38} />Bia
-            </a>
+            </Link>
           </div>
           <div className="support-hero">
             <Avatar size={120} state="greeting" float />

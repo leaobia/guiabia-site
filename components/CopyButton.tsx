@@ -3,7 +3,20 @@
 import { useState } from "react";
 
 /** Botão que copia um texto (código Pix ou chave) e confirma na tela. */
-export default function CopyButton({ text, label, ghost = false }: { text: string; label: string; ghost?: boolean }) {
+export default function CopyButton({
+  text,
+  label,
+  ghost = false,
+  className,
+  icon,
+}: {
+  text: string;
+  label: string;
+  ghost?: boolean;
+  /** Classe do botão (padrão: os botões da página Apoie). */
+  className?: string;
+  icon?: React.ReactNode;
+}) {
   const [done, setDone] = useState(false);
 
   const copy = async () => {
@@ -26,7 +39,8 @@ export default function CopyButton({ text, label, ghost = false }: { text: strin
   };
 
   return (
-    <button type="button" className={ghost ? "btn ghost-dark" : "btn solid"} onClick={copy}>
+    <button type="button" className={className ?? (ghost ? "btn ghost-dark" : "btn solid")} onClick={copy}>
+      {icon}
       <span aria-live="polite">{done ? "Copiado!" : label}</span>
     </button>
   );

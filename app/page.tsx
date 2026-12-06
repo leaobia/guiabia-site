@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import Cta from "@/components/Cta";
 import Footer from "@/components/Footer";
@@ -16,7 +17,8 @@ export default function Home() {
         <div className="wrap">
           <div className="top">
             <img src="/logo.svg" alt="" width={38} height={38} />Bia
-            <a className="top-link" href="/recrutadora">Você é recrutadora? <span aria-hidden="true">→</span></a>
+            <Link className="top-link" href="/eventos">Eventos</Link>
+            <a className="top-link" href="/recrutadora"><span className="hide-sm">Você é recrutadora?</span><span className="show-sm">Recrutadoras</span> <span aria-hidden="true">→</span></a>
           </div>
           <div className="hero-grid">
             <div>
