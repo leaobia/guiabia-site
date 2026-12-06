@@ -1,6 +1,12 @@
 const instagramHandle = "guia_bia";
 
+/** Endereço do site em produção (sem barra no fim). Na Vercel, defina NEXT_PUBLIC_SITE_URL só se o domínio mudar. */
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://app.guiabia.com.br").replace(/\/+$/, "");
+
 export const siteConfig = {
+  siteUrl,
+  /** Imagem padrão da prévia de links (WhatsApp, redes), gerada em app/og-default-bia.png. */
+  defaultOgImage: `${siteUrl}/og-default-bia.png`,
   instagramHandle,
   instagramUrl: `https://www.instagram.com/${instagramHandle}/`,
   playStoreUrl: "https://play.google.com/store/apps/details?id=br.com.guiabia.app",

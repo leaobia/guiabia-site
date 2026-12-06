@@ -14,7 +14,7 @@ import {
   type PublicEvent,
 } from "@/lib/eventos/api";
 
-type ArtProps = { url: string | null; startsAt: string; format: EventFormat; size?: "card" | "big" | "thumb" };
+type ArtProps = { url: string | null; startsAt: string; format?: EventFormat; size?: "card" | "big" | "thumb" };
 
 /** Pétalas da flor da Bia (as mesmas da página inicial), para o fundo da arte. */
 const Petals = ({ className }: { className: string }) => (
@@ -27,7 +27,7 @@ const Petals = ({ className }: { className: string }) => (
  * Imagem do evento. Sem banner, uma arte da Bia: gradiente da marca, pétalas, a flor do logo e a
  * data em destaque (horário de Brasília), sem repetir o título.
  */
-export function EventArt({ url, startsAt, format, size = "card" }: ArtProps) {
+export function EventArt({ url, startsAt, size = "card" }: ArtProps) {
   if (url) {
     return (
       <div className={`ev-art ${size}`}>
@@ -56,13 +56,16 @@ export function EventArt({ url, startsAt, format, size = "card" }: ArtProps) {
           )}
         </div>
       )}
-      {size !== "thumb" && <span className="ev-art-format">{format === "online" ? "Online" : "Presencial"}</span>}
     </div>
   );
 }
 
-/** "QUA, 16 DEZ · 19H00" em roxo, acima do título. */
-export const Eyebrow = ({ startsAt }: { startsAt: string }) => <p className="ev-eyebrow">{dateEyebrow(startsAt)}</p>;
+/**
+ * "QUA, 16 DEZ · 19H00" em roxo, acima do título. Só quando o evento tem banner próprio:
+ * a arte padrão da Bia já mostra a data, e ela não deve aparecer repetida.
+ */
+export const Eyebrow = ({ startsAt, bannerUrl }: { startsAt: string; bannerUrl: string | null }) =>
+  bannerUrl ? <p className="ev-eyebrow">{dateEyebrow(startsAt)}</p> : null;
 
 /** Data completa (Brasília) e formato/local do evento. */
 export function EventFacts({ startsAt, format, location }: { startsAt: string; format: EventFormat; location: string | null }) {
@@ -102,23 +105,42 @@ export const ProSeal = ({ event }: { event: PublicEvent }) =>
     </p>
   ) : null;
 
-export function EventCard({ event }: { event: PublicEvent }) {
+/** Formato com ícone: "Online" ou "Presencial · local". */
+export const FormatLine = ({ format, location }: { format: EventFormat; location: string | null }) => (
+  <p className="ev-card-format">
+    {format === "online" ? <Icon name="laptop" size={16} /> : <Icon name="pin" size={16} />}
+    {format === "online" ? "Online" : `Presencial${location ? ` · ${location}` : ""}`}
+  </p>
+);
+
+/**
+ * Card da vitrine. "wide": card grande e horizontal no computador (1 ou 2 eventos), com a data por
+ * extenso ao lado da arte. No celular os dois são verticais.
+ */
+export function EventCard({ event, wide = false }: { event: PublicEvent; wide?: boolean }) {
   const off = !event.salesOpen || isSoldOut(event);
   return (
-    <Link href={`/eventos/${encodeURIComponent(event.id)}`} className={`ev-card rp-card${off ? " off" : ""}`}>
+    <Link href={`/eventos/${encodeURIComponent(event.id)}`} className={`ev-card rp-card${wide ? " wide" : ""}${off ? " off" : ""}`}>
       <EventArt url={event.bannerUrl} startsAt={event.startsAt} format={event.format} />
       <div className="ev-card-body">
-        <Eyebrow startsAt={event.startsAt} />
+        <Eyebrow startsAt={event.startsAt} bannerUrl={event.bannerUrl} />
         <h2>{event.title}</h2>
-        <p className="ev-card-format">
-          {event.format === "online" ? <Icon name="laptop" size={16} /> : <Icon name="pin" size={16} />}
-          {event.format === "online" ? "Online" : `Presencial${event.location ? ` · ${event.location}` : ""}`}
-        </p>
+        {wide && (
+          <p className="ev-card-date">
+            <Icon name="calendar" size={16} />
+            <span>
+              {formatEventDate(event.startsAt)} <small>(horário de Brasília)</small>
+            </span>
+          </p>
+        )}
+        <FormatLine format={event.format} location={event.location} />
         <div className="ev-card-foot">
           <Price event={event} />
           <Seats event={event} />
         </div>
-        <ProSeal event={event} />
+        <span className="rp-btn secondary block ev-card-cta">
+          Ver detalhes <Icon name="arrowRight" size={18} />
+        </span>
       </div>
     </Link>
   );

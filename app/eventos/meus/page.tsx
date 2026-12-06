@@ -221,7 +221,7 @@ function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: nu
       )}
       {e && <EventArt url={e.bannerUrl} startsAt={e.startsAt} format={e.format} />}
       <div className="ev-reg-body">
-        {e && <Eyebrow startsAt={e.startsAt} />}
+        {e && <Eyebrow startsAt={e.startsAt} bannerUrl={e.bannerUrl} />}
         <h3>{e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}</h3>
         {e && <EventFacts startsAt={e.startsAt} format={e.format} location={e.location} />}
         {r.kind === "pro" && <span className="rp-badge">Vaga BIA Pro</span>}

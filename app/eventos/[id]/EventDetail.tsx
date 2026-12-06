@@ -133,7 +133,7 @@ export default function EventDetail({ id }: { id: string }) {
 
       <div className="ev-detail-grid">
         <div className="ev-detail-main">
-          <Eyebrow startsAt={event.startsAt} />
+          <Eyebrow startsAt={event.startsAt} bannerUrl={event.bannerUrl} />
           <h1>{event.title}</h1>
           <EventFacts startsAt={event.startsAt} format={event.format} location={event.location} />
           <section className="ev-about">

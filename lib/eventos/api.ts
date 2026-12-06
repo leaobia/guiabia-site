@@ -2,6 +2,7 @@
 // Usa o mesmo cliente e a mesma sessão do Portal da Recrutadora (é a mesma conta do app).
 
 import { ApiError, publicRequest, request } from "@/lib/recrutadora/api";
+import { siteConfig } from "@/site.config";
 
 export type EventFormat = "online" | "in_person";
 
@@ -151,7 +152,7 @@ const calendarRange = (e: CalendarEvent) => {
 };
 const calendarPlace = (e: CalendarEvent) => (e.format === "online" ? "Online (o link chega por e-mail no dia)" : e.location ?? "");
 const calendarNote = (e: CalendarEvent) =>
-  `Inscrição no GuiaBia. ${e.format === "online" ? "O link de acesso chega por e-mail no dia do evento e fica em Meus eventos: " : "Detalhes em Meus eventos: "}https://app.guiabia.com.br/eventos/meus`;
+  `Inscrição no GuiaBia. ${e.format === "online" ? "O link de acesso chega por e-mail no dia do evento e fica em Meus eventos: " : "Detalhes em Meus eventos: "}${siteConfig.siteUrl}/eventos/meus`;
 
 export function googleCalendarUrl(e: CalendarEvent) {
   const { start, end } = calendarRange(e);

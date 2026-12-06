@@ -14,7 +14,7 @@ type Business = {
 
 const API_URL =
   process.env.API_URL ?? "https://bia-back-end-mu.vercel.app/api/v1";
-const DEFAULT_IMAGE = "https://guiabia.com.br/og-default-bia.png";
+const DEFAULT_IMAGE = siteConfig.defaultOgImage;
 
 const isAbsoluteUrl = (url?: string) => !!url && /^https?:\/\//i.test(url);
 
@@ -62,7 +62,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      url: `https://app.guiabia.com.br/negocios/${encodeURIComponent(id)}`,
+      url: `${siteConfig.siteUrl}/negocios/${encodeURIComponent(id)}`,
       siteName: "GuiaBia",
       images: [{ url: image, width: 1200, height: 630, alt: business.name }],
       type: "website",

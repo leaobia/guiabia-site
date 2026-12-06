@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { PublicEvent } from "@/lib/eventos/api";
+import { siteConfig } from "@/site.config";
 import EventDetail from "./EventDetail";
 
 type Props = { params: Promise<{ id: string }> };
@@ -28,12 +29,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!event) return { title: "Evento | GuiaBia" };
   const title = `${event.title} | Eventos GuiaBia`;
   const description = event.description.replace(/\s+/g, " ").trim().slice(0, 160);
-  const images = event.bannerUrl && /^https?:\/\//i.test(event.bannerUrl) ? [event.bannerUrl] : undefined;
+  const images = [event.bannerUrl && /^https?:\/\//i.test(event.bannerUrl) ? event.bannerUrl : siteConfig.defaultOgImage];
   return {
     title,
     description,
-    openGraph: { title, description, url: `https://app.guiabia.com.br/eventos/${encodeURIComponent(id)}`, siteName: "GuiaBia", images, type: "website" },
-    twitter: { card: images ? "summary_large_image" : "summary", title, description, images },
+    openGraph: { title, description, url: `${siteConfig.siteUrl}/eventos/${encodeURIComponent(id)}`, siteName: "GuiaBia", images, type: "website" },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
