@@ -106,6 +106,96 @@ function formatTime(d: Date) {
   return `${get("hour")}h${get("minute")}`;
 }
 
+/** Partes da data no horário de Brasília, para a arte e as etiquetas: { day: "16", month: "DEZ", weekday: "quarta", time: "19h00" }. */
+export function dateParts(iso: string | null | undefined) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const part = (opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("pt-BR", { timeZone: TZ, ...opts }).replace(".", "");
+  return {
+    day: part({ day: "numeric" }),
+    month: part({ month: "short" }).toUpperCase(),
+    weekday: part({ weekday: "long" }).replace("-feira", ""),
+    time: formatTime(d),
+  };
+}
+
+/** "QUA, 16 DEZ · 19H00" (Brasília), para a linha acima do título. */
+export function dateEyebrow(iso: string | null | undefined) {
+  const p = dateParts(iso);
+  return p ? `${p.weekday.slice(0, 3)}, ${p.day} ${p.month} · ${p.time}`.toUpperCase() : "";
+}
+
+/** Dias de calendário (Brasília) entre hoje e o evento: 0 = hoje, 1 = amanhã. */
+export function daysUntil(iso: string, now = Date.now()) {
+  const ymd = (ms: number) => {
+    const [y, m, d] = new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ }).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((ymd(Date.parse(iso)) - ymd(now)) / 864e5);
+}
+
+export const daysLabel = (days: number) =>
+  days <= 0 ? "É hoje!" : days === 1 ? "É amanhã!" : `Faltam ${days} dias`;
+
+/* ---------- agenda (Google Agenda e arquivo .ics, sem biblioteca) ---------- */
+
+type CalendarEvent = { id: string; title: string; startsAt: string; endsAt: string | null; format: EventFormat; location: string | null };
+
+const HOUR = 3600e3;
+/** 20261216T220000Z (UTC, como os calendários esperam). */
+const utcStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const calendarRange = (e: CalendarEvent) => {
+  const start = Date.parse(e.startsAt);
+  const end = e.endsAt ? Date.parse(e.endsAt) : start + HOUR; // sem término: 1 hora
+  return { start, end: end > start ? end : start + HOUR };
+};
+const calendarPlace = (e: CalendarEvent) => (e.format === "online" ? "Online (o link chega por e-mail no dia)" : e.location ?? "");
+const calendarNote = (e: CalendarEvent) =>
+  `Inscrição no GuiaBia. ${e.format === "online" ? "O link de acesso chega por e-mail no dia do evento e fica em Meus eventos: " : "Detalhes em Meus eventos: "}https://app.guiabia.com.br/eventos/meus`;
+
+export function googleCalendarUrl(e: CalendarEvent) {
+  const { start, end } = calendarRange(e);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: e.title,
+    dates: `${utcStamp(start)}/${utcStamp(end)}`,
+    details: calendarNote(e),
+    location: calendarPlace(e),
+    ctz: TZ,
+  });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+/** Conteúdo do arquivo .ics (iPhone, Outlook e outros calendários). */
+export function icsContent(e: CalendarEvent, now = Date.now()) {
+  const { start, end } = calendarRange(e);
+  // Texto no formato do iCalendar: escapa \ ; , e quebras de linha
+  const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//GuiaBia//Eventos//PT-BR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@guiabia.com.br`,
+    `DTSTAMP:${utcStamp(now)}`,
+    `DTSTART:${utcStamp(start)}`,
+    `DTEND:${utcStamp(end)}`,
+    `SUMMARY:${text(e.title)}`,
+    `DESCRIPTION:${text(calendarNote(e))}`,
+    `LOCATION:${text(calendarPlace(e))}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT1H",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${text(e.title)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
 /** Dá para comprar pelo site? (vagas Pro sobrando não contam: elas são só pelo app) */
 export const canBuy = (e: PublicEvent) => e.salesOpen && !e.soldOut && e.paidSeatsAvailable > 0;
 export const isSoldOut = (e: PublicEvent) => e.salesOpen && (e.soldOut || e.paidSeatsAvailable <= 0);

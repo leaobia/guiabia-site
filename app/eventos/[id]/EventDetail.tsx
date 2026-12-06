@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import {
   CANCEL_POLICY,
@@ -17,7 +17,7 @@ import {
 import Icon from "../../recrutadora/icons";
 import { Loading } from "../../recrutadora/ui";
 import { EVENTS, MY_EVENTS, paymentPath, useAccount } from "../AccountProvider";
-import { Banner, EventFacts, Price, ProSeal, Seats } from "../parts";
+import { EventArt, EventFacts, Eyebrow, Price, ProSeal, Seats } from "../parts";
 
 export default function EventDetail({ id }: { id: string }) {
   const { status } = useAccount("public");
@@ -51,6 +51,17 @@ export default function EventDetail({ id }: { id: string }) {
   // Depois de sair da conta, a inscrição da sessão anterior não vale mais
   const current = status === "ready" ? mine : null;
 
+  // Barra fixa de compra (celular): some enquanto o botão do quadro de inscrição está na tela, para não repetir
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxVisible, setBoxVisible] = useState(false);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setBoxVisible(entry.isIntersecting), { threshold: 0.6 });
+    io.observe(box);
+    return () => io.disconnect();
+  }, [event]);
+
   if (error) {
     return (
       <div className="rp-card rp-empty">
@@ -74,12 +85,21 @@ export default function EventDetail({ id }: { id: string }) {
 
   const pay = paymentPath(event.id);
   const buyLabel = isFree(event) ? "Garantir minha vaga" : "Comprar com Pix";
+  const buyable = !current && canBuy(event);
+  // Sem login, a página de pagamento manda para entrar e volta para ela depois
+  const buyButton = (
+    <Link className="rp-btn block coral ev-buy" href={pay}>
+      {isFree(event) ? <Icon name="check" size={20} /> : <Icon name="money" size={20} />} {buyLabel}
+    </Link>
+  );
 
   let action: React.ReactNode;
   if (current?.status === "confirmed") {
     action = (
-      <div className="rp-stack">
-        <p className="rp-ok" role="status">Você já tem vaga garantida neste evento.</p>
+      <div className="rp-stack" style={{ gap: 12 }}>
+        <p className="ev-ok-line" role="status">
+          <Icon name="check" size={20} /> Sua vaga está garantida!
+        </p>
         <Link className="rp-btn block secondary" href={MY_EVENTS}>
           Ver em Meus eventos
         </Link>
@@ -87,49 +107,52 @@ export default function EventDetail({ id }: { id: string }) {
     );
   } else if (current?.status === "pending") {
     action = (
-      <div className="rp-stack">
-        <p className="rp-notice" role="status">Você tem um Pix aguardando pagamento para este evento.</p>
-        <Link className="rp-btn block" href={pay}>
+      <div className="rp-stack" style={{ gap: 12 }}>
+        <p className="ev-wait-line" role="status">Seu Pix está aguardando pagamento.</p>
+        <Link className="rp-btn block coral" href={pay}>
           Continuar pagamento
         </Link>
       </div>
     );
-  } else if (canBuy(event)) {
-    action = (
-      // Sem login, a página de pagamento manda para entrar e volta para ela depois
-      <Link className="rp-btn block coral ev-buy" href={pay}>
-        {isFree(event) ? <Icon name="check" size={20} /> : <Icon name="money" size={20} />} {buyLabel}
-      </Link>
-    );
+  } else if (buyable) {
+    action = buyButton;
   } else {
     action = (
-      <p className="rp-alert" role="status">
+      <p className="ev-closed-line" role="status">
         {isSoldOut(event) ? "Esgotado: as vagas deste evento acabaram." : "As inscrições para este evento estão encerradas."}
       </p>
     );
   }
 
   return (
-    <article className="ev-detail">
+    <article className={`ev-detail${buyable ? " has-bar" : ""}`}>
       <Link href={EVENTS} className="rp-back">
         <Icon name="arrowLeft" size={18} /> Todos os eventos
       </Link>
-      <Banner url={event.bannerUrl} title={event.title} big />
+      <EventArt url={event.bannerUrl} startsAt={event.startsAt} format={event.format} size="big" />
 
       <div className="ev-detail-grid">
-        <div className="rp-stack">
+        <div className="ev-detail-main">
+          <Eyebrow startsAt={event.startsAt} />
           <h1>{event.title}</h1>
           <EventFacts startsAt={event.startsAt} format={event.format} location={event.location} />
-          <p className="rp-pre ev-description">{event.description}</p>
+          <section className="ev-about">
+            <h2>Sobre o evento</h2>
+            <p className="rp-pre">{event.description}</p>
+          </section>
         </div>
 
-        <aside className="rp-card rp-stack ev-buybox" aria-label="Inscrição">
-          <div className="rp-between">
+        <aside className="rp-card ev-buybox" aria-label="Inscrição">
+          <div className="ev-card-foot">
             <Price event={event} />
             <Seats event={event} />
           </div>
-          {action}
-          {!isFree(event) && <p className="rp-muted ev-small">Pagamento por Pix, no app do seu banco. A vaga é confirmada assim que o Pix é pago.</p>}
+          <div ref={boxRef}>{action}</div>
+          {!isFree(event) && !current && (
+            <p className="ev-hint">
+              <Icon name="phone" size={16} /> Pagamento por Pix, no app do seu banco. A vaga é confirmada assim que o Pix é pago.
+            </p>
+          )}
           <ProSeal event={event} />
           <div className="ev-policy">
             <h2>Política de cancelamento</h2>
@@ -137,6 +160,16 @@ export default function EventDetail({ id }: { id: string }) {
           </div>
         </aside>
       </div>
+
+      {buyable && (
+        <div className={`ev-bar${boxVisible ? " hide" : ""}`} role="region" aria-label="Comprar" inert={boxVisible}>
+          <div>
+            <Price event={event} />
+            <small>{event.paidSeatsAvailable === 1 ? "Resta 1 vaga" : `Restam ${event.paidSeatsAvailable} vagas`}</small>
+          </div>
+          {buyButton}
+        </div>
+      )}
     </article>
   );
 }

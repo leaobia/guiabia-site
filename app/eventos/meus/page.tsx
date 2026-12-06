@@ -8,6 +8,8 @@ import {
   errorTitle,
   eventsApi,
   formatShortDate,
+  daysLabel,
+  daysUntil,
   REFUND_LABEL,
   STATUS_LABEL,
   type Registration,
@@ -17,9 +19,9 @@ import { useConfirm } from "../../recrutadora/ConfirmDialog";
 import Icon from "../../recrutadora/icons";
 import { ErrorMessage, Loading, Success } from "../../recrutadora/ui";
 import { EVENTS, paymentPath, useAccount } from "../AccountProvider";
-import { Banner, EventFacts } from "../parts";
+import { AddToCalendar, EventArt, EventFacts, Eyebrow } from "../parts";
 
-const upcoming = (r: Registration) => !!r.event && Date.parse(r.event.startsAt) > Date.now();
+const upcoming = (r: Registration, now = Date.now()) => !!r.event && Date.parse(r.event.startsAt) > now;
 // Ativas e futuras primeiro (pela data do evento); depois o histórico, do mais recente para o mais antigo
 const order = (a: Registration, b: Registration) => {
   const ua = upcoming(a) && (a.status === "confirmed" || a.status === "pending");
@@ -65,7 +67,7 @@ export default function MeusEventos() {
     const ok = await confirm(
       paid
         ? {
-            title: "Cancelar e pedir reembolso?",
+            title: "Cancelar sua inscrição?",
             message: (
               <>
                 Sua vaga em <strong>{title}</strong> será liberada e o valor de{" "}
@@ -119,12 +121,15 @@ export default function MeusEventos() {
     }
   };
 
+  const active = (list ?? []).filter((r) => (r.status === "confirmed" || r.status === "pending") && upcoming(r, now));
+  const past = (list ?? []).filter((r) => !active.includes(r));
+
   return (
-    <div className="rp-stack lg">
+    <div className="ev-page">
       {dialog}
-      <header className="rp-stack" style={{ gap: 8 }}>
+      <header className="ev-hero">
         <h1>Meus eventos</h1>
-        <p className="rp-muted">Suas inscrições, o link de acesso e o reembolso, quando houver.</p>
+        <p>Suas inscrições, o link de acesso e o reembolso, quando houver.</p>
       </header>
 
       {notice &&
@@ -159,72 +164,121 @@ export default function MeusEventos() {
           </Link>
         </div>
       ) : (
-        <div className="ev-list">
-          {list.map((r) => (
-            <RegistrationCard key={r.id} r={r} now={now} busy={cancelling === r.id} onCancel={() => cancel(r)} />
-          ))}
-        </div>
+        <>
+          {active.length > 0 ? (
+            <section className="ev-section" aria-labelledby="ev-next">
+              <h2 id="ev-next">Próximos</h2>
+              <div className="ev-list">
+                {active.map((r) => (
+                  <RegistrationCard key={r.id} r={r} now={now} busy={cancelling === r.id} onCancel={() => cancel(r)} />
+                ))}
+              </div>
+            </section>
+          ) : (
+            <div className="rp-card rp-empty">
+              <h2>Nenhum evento marcado</h2>
+              <Link className="rp-btn" href={EVENTS}>
+                Ver eventos
+              </Link>
+            </div>
+          )}
+          {past.length > 0 && (
+            <section className="ev-section" aria-labelledby="ev-past">
+              <h2 id="ev-past">Anteriores</h2>
+              <div className="ev-list">
+                {past.map((r) => (
+                  <PastCard key={r.id} r={r} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );
 }
 
+/** Inscrição ativa: confirmada (destaque positivo) ou aguardando o Pix. */
 function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: number; busy: boolean; onCancel: () => void }) {
   const e = r.event;
   const paid = r.kind === "paid" && (r.amountCents ?? 0) > 0;
-  const started = !!e && Date.parse(e.startsAt) <= now;
-  const tone = r.status === "confirmed" ? "active" : r.status === "pending" ? "submitted" : "closed";
+  const confirmed = r.status === "confirmed";
+  const days = e ? daysUntil(e.startsAt, now) : null;
 
   return (
-    <article className="rp-card ev-reg">
-      {e && <Banner url={e.bannerUrl} title={e.title} />}
-      <div className="rp-stack ev-reg-body">
-        <div className="rp-row">
-          <span className={`rp-badge ${tone}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
-          {r.kind === "pro" && <span className="rp-badge">Vaga BIA Pro</span>}
-          {paid && r.status !== "pending" && <span className="rp-muted">{formatCents(r.amountCents ?? 0)}</span>}
+    <article className={`rp-card ev-reg ${confirmed ? "is-ok" : "is-wait"}`}>
+      {confirmed ? (
+        <div className="ev-reg-flag ok">
+          <Icon name="check" size={20} />
+          <strong>Sua vaga está garantida!</strong>
+          {days !== null && <span className="ev-days">{daysLabel(days)}</span>}
         </div>
-        <h2>
-          {e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}
-        </h2>
+      ) : (
+        <div className="ev-reg-flag wait">
+          <Icon name="clock" size={20} />
+          <strong>Falta pagar o Pix</strong>
+        </div>
+      )}
+      {e && <EventArt url={e.bannerUrl} startsAt={e.startsAt} format={e.format} />}
+      <div className="ev-reg-body">
+        {e && <Eyebrow startsAt={e.startsAt} />}
+        <h3>{e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}</h3>
         {e && <EventFacts startsAt={e.startsAt} format={e.format} location={e.location} />}
+        {r.kind === "pro" && <span className="rp-badge">Vaga BIA Pro</span>}
         {e?.status === "cancelled" && <p className="rp-alert">Este evento foi cancelado pela organização.</p>}
-
-        {r.status === "confirmed" && r.meetingUrl ? (
-          <a className="rp-btn block" href={r.meetingUrl} target="_blank" rel="noopener noreferrer">
-            <Icon name="link" size={18} /> Entrar no evento
-          </a>
-        ) : (
-          r.status === "confirmed" &&
-          e?.format === "online" &&
-          !started && (
-            <p className="rp-muted ev-small">
-              <Icon name="mail" size={16} /> O link de acesso aparece aqui e chega por e-mail no dia do evento.
-            </p>
-          )
-        )}
-
         {r.refundStatus && <p className={r.refundStatus === "failed" ? "rp-alert" : "rp-ok"}>{REFUND_LABEL[r.refundStatus]}</p>}
 
-        {r.status === "pending" && (
-          <Link className="rp-btn block coral" href={paymentPath(r.eventId)}>
-            Continuar pagamento
-          </Link>
-        )}
+        <div className="ev-reg-actions">
+          {confirmed && r.meetingUrl && (
+            <a className="rp-btn block" href={r.meetingUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="link" size={18} /> Entrar no evento
+            </a>
+          )}
+          {confirmed && !r.meetingUrl && e?.format === "online" && (
+            <p className="ev-hint">
+              <Icon name="mail" size={16} /> O link de acesso aparece aqui e chega por e-mail no dia do evento.
+            </p>
+          )}
+          {confirmed && e && <AddToCalendar event={e} />}
+          {!confirmed && (
+            <Link className="rp-btn block coral" href={paymentPath(r.eventId)}>
+              Continuar pagamento
+            </Link>
+          )}
+        </div>
 
         {r.canCancel && (
-          <div className="rp-stack" style={{ gap: 6 }}>
-            <button type="button" className="rp-btn block danger" onClick={onCancel} disabled={busy}>
-              {busy ? "Cancelando…" : r.status === "confirmed" && paid ? "Cancelar e pedir reembolso" : r.status === "pending" ? "Cancelar inscrição" : "Liberar minha vaga"}
+          <div className="ev-reg-cancel">
+            <button type="button" className="ev-textlink" onClick={onCancel} disabled={busy}>
+              {busy ? "Cancelando…" : confirmed ? "Não vai poder ir? Cancelar inscrição" : "Desistiu? Cancelar inscrição"}
             </button>
-            {r.status === "confirmed" && paid && r.refundDeadline && (
-              <p className="rp-muted ev-small">Reembolso integral se cancelar até {formatShortDate(r.refundDeadline)} (horário de Brasília).</p>
+            {/* Prazo sempre do refundDeadline da API, sem recalcular aqui */}
+            {confirmed && paid && r.refundDeadline && (
+              <small>Reembolso integral até {formatShortDate(r.refundDeadline)} (horário de Brasília).</small>
             )}
           </div>
         )}
-        {!r.canCancel && r.status === "confirmed" && paid && !started && r.refundDeadline && (
-          <p className="rp-muted ev-small">O prazo para cancelar com reembolso terminou em {formatShortDate(r.refundDeadline)}.</p>
+        {!r.canCancel && confirmed && paid && r.refundDeadline && (
+          <p className="ev-reg-cancel">
+            <small>O prazo para cancelar com reembolso terminou em {formatShortDate(r.refundDeadline)} (horário de Brasília).</small>
+          </p>
         )}
+      </div>
+    </article>
+  );
+}
+
+/** Histórico: realizados, cancelados e Pix expirados, em formato compacto. */
+function PastCard({ r }: { r: Registration }) {
+  const e = r.event;
+  return (
+    <article className="rp-card ev-past">
+      {e && <EventArt url={e.bannerUrl} startsAt={e.startsAt} format={e.format} size="thumb" />}
+      <div className="ev-past-body">
+        <h3>{e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}</h3>
+        {e && <p className="rp-muted ev-small">{formatShortDate(e.startsAt)} (horário de Brasília)</p>}
+        <span className="rp-badge closed">{r.status === "confirmed" ? "Realizado" : STATUS_LABEL[r.status] ?? r.status}</span>
+        {r.refundStatus && <p className={`ev-small ${r.refundStatus === "failed" ? "ev-bad" : "ev-good"}`}>{REFUND_LABEL[r.refundStatus]}</p>}
       </div>
     </article>
   );

@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
-import { eventsApi, errorText, type PublicEvent } from "@/lib/eventos/api";
+import { eventsApi, errorText, isSoldOut, type PublicEvent } from "@/lib/eventos/api";
 import { siteConfig } from "@/site.config";
 import { ErrorMessage, Loading } from "../recrutadora/ui";
 import { EventCard } from "./parts";
+
+// Abertos primeiro (pela data); esgotados e encerrados no fim
+const open = (e: PublicEvent) => e.salesOpen && !isSoldOut(e);
+const order = (a: PublicEvent, b: PublicEvent) =>
+  open(a) !== open(b) ? (open(a) ? -1 : 1) : Date.parse(a.startsAt) - Date.parse(b.startsAt);
 
 export default function Eventos() {
   const [events, setEvents] = useState<PublicEvent[] | null>(null);
@@ -16,7 +21,7 @@ export default function Eventos() {
       .list()
       .then((list) => {
         setError(null);
-        setEvents([...list].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)));
+        setEvents([...list].sort(order));
       })
       .catch((err) => setError(errorText(err)));
   useEffect(() => {
@@ -24,10 +29,10 @@ export default function Eventos() {
   }, []);
 
   return (
-    <div className="rp-stack lg">
-      <header className="rp-stack" style={{ gap: 8 }}>
-        <h1>Eventos</h1>
-        <p className="rp-muted">Mentorias e encontros para mulheres. Garanta sua vaga com Pix.</p>
+    <div className="ev-page">
+      <header className="ev-hero">
+        <h1>Eventos para você crescer</h1>
+        <p>Mentorias e encontros ao vivo com quem entende do assunto. Garanta sua vaga com Pix.</p>
       </header>
 
       {error ? (

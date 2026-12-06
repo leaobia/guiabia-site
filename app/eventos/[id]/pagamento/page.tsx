@@ -10,6 +10,8 @@ import {
   errorText,
   errorTitle,
   eventsApi,
+  daysLabel,
+  daysUntil,
   formatEventDate,
   type PublicEvent,
   type Registration,
@@ -18,6 +20,7 @@ import { formatCents } from "@/lib/recrutadora/api";
 import Icon from "../../../recrutadora/icons";
 import { Loading } from "../../../recrutadora/ui";
 import { EVENTS, MY_EVENTS, useAccount, VERIFY, withNext } from "../../AccountProvider";
+import { AddToCalendar } from "../../parts";
 
 const POLL_MS = 5000;
 
@@ -117,23 +120,28 @@ export default function Pagamento() {
   const free = reg?.amountCents === 0 || event?.priceCents === 0;
   const back = `/eventos/${encodeURIComponent(id)}`;
 
+  // Resumo compacto: título, data (Brasília) e valor
   const summary = (
     <div className="ev-pay-summary">
-      <strong>{title}</strong>
-      {startsAt && <span>{formatEventDate(startsAt)} (horário de Brasília)</span>}
-      {amount && !free && <span className="ev-price">{amount}</span>}
+      <div>
+        <strong>{title}</strong>
+        {startsAt && <span>{formatEventDate(startsAt)} (Brasília)</span>}
+      </div>
+      {amount && !free && <b className="ev-price">{amount}</b>}
     </div>
   );
 
   if (failure) {
     const goEvents = ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "EVENT_NOT_FOUND"].includes(failure.code);
     return (
-      <div className="ev-pay rp-card rp-stack" role="alert">
-        <Avatar size={80} state="thinking" dot={false} />
-        <h1>{failure.title}</h1>
-        <p className="rp-muted">{failure.message}</p>
+      <div className="ev-pay rp-card" role="alert">
+        <div className="ev-pay-head">
+          <Avatar size={72} state="thinking" dot={false} />
+          <h1>{failure.title}</h1>
+          <p className="rp-muted">{failure.message}</p>
+        </div>
         {summary}
-        <div className="rp-stack">
+        <div className="ev-pay-actions">
           {failure.code === "ALREADY_REGISTERED" ? (
             <Link className="rp-btn block" href={MY_EVENTS}>
               Ver em Meus eventos
@@ -147,7 +155,7 @@ export default function Pagamento() {
               {busy ? "Tentando…" : "Tentar de novo"}
             </button>
           )}
-          <Link className="rp-btn block secondary" href={back}>
+          <Link className="ev-textlink" href={back}>
             Voltar para o evento
           </Link>
         </div>
@@ -158,16 +166,27 @@ export default function Pagamento() {
   if (!reg) return <Loading />;
 
   if (reg.status === "confirmed") {
+    const days = startsAt ? daysUntil(startsAt) : null;
     return (
-      <div className="ev-pay rp-card rp-stack" role="status">
-        <Avatar size={90} state="greeting" dot={false} />
-        <h1>{free ? "Inscrição confirmada!" : "Pagamento confirmado!"}</h1>
-        <p className="rp-ok">Você recebeu um e-mail com a confirmação.</p>
+      <div className="ev-pay rp-card ev-pay-done" role="status">
+        <div className="ev-pay-head">
+          <span className="ev-done-icon" aria-hidden="true">
+            <Icon name="check" size={34} />
+          </span>
+          <h1>Sua vaga está garantida!</h1>
+          <p className="rp-muted">{free ? "Inscrição confirmada." : "Pagamento confirmado."} Você recebeu um e-mail com a confirmação.</p>
+          {days !== null && days >= 0 && <span className="ev-days">{daysLabel(days)}</span>}
+        </div>
         {summary}
-        <p className="rp-muted">O link de acesso é enviado por e-mail no dia do evento e fica disponível em Meus eventos.</p>
-        <Link className="rp-btn block" href={MY_EVENTS}>
-          Ver em Meus eventos
-        </Link>
+        <p className="ev-hint center">
+          <Icon name="mail" size={16} /> O link de acesso é enviado por e-mail no dia do evento e fica disponível em Meus eventos.
+        </p>
+        <div className="ev-pay-actions">
+          {reg.event && <AddToCalendar event={reg.event} />}
+          <Link className="rp-btn block" href={MY_EVENTS}>
+            Ver em Meus eventos
+          </Link>
+        </div>
       </div>
     );
   }
@@ -175,59 +194,41 @@ export default function Pagamento() {
   if (reg.status === "expired" || reg.status === "cancelled") {
     const expired = reg.status === "expired";
     return (
-      <div className="ev-pay rp-card rp-stack" role="status">
-        <Avatar size={80} state="thinking" dot={false} />
-        <h1>{expired ? "O Pix expirou" : "Inscrição cancelada"}</h1>
-        <p className="rp-muted">
-          {expired
-            ? "O prazo de 30 minutos para pagar terminou e nada foi cobrado. Gere outro Pix para garantir sua vaga."
-            : "Esta inscrição foi cancelada. Se quiser, gere um novo Pix para se inscrever de novo."}
-        </p>
+      <div className="ev-pay rp-card" role="status">
+        <div className="ev-pay-head">
+          <Avatar size={72} state="thinking" dot={false} />
+          <h1>{expired ? "O Pix expirou" : "Inscrição cancelada"}</h1>
+          <p className="rp-muted">
+            {expired
+              ? "O prazo de 30 minutos para pagar terminou e nada foi cobrado. Gere outro Pix para garantir sua vaga."
+              : "Esta inscrição foi cancelada. Se quiser, gere um novo Pix para se inscrever de novo."}
+          </p>
+        </div>
         {summary}
-        <button type="button" className="rp-btn block coral" onClick={purchase} disabled={busy}>
-          {busy ? "Gerando…" : "Gerar outro Pix"}
-        </button>
-        <Link className="rp-btn block secondary" href={back}>
-          Voltar para o evento
-        </Link>
+        <div className="ev-pay-actions">
+          <button type="button" className="rp-btn block coral" onClick={purchase} disabled={busy}>
+            {busy ? "Gerando…" : "Gerar outro Pix"}
+          </button>
+          <Link className="ev-textlink" href={back}>
+            Voltar para o evento
+          </Link>
+        </div>
       </div>
     );
   }
 
-  // Pendente: QR code, copia e cola, contagem e consulta automática
+  // Pendente: tempo, QR code, copia e cola, como pagar e consulta automática
   const pix = reg.pix;
   return (
-    <div className="ev-pay rp-card rp-stack">
+    <div className="ev-pay rp-card">
       <Link href={back} className="rp-back">
         <Icon name="arrowLeft" size={18} /> Voltar para o evento
       </Link>
-      <h1>Pague com Pix</h1>
+      <div className="ev-pay-head">
+        <h1>Pague com Pix</h1>
+        <p className="rp-muted">O pagamento é feito no app do seu banco.</p>
+      </div>
       {summary}
-
-      <ol className="ev-steps">
-        <li>Abra o <strong>app do seu banco</strong> e escolha pagar com Pix.</li>
-        <li>
-          <strong>Leia o QR Code</strong> com a câmera ou use <strong>Pix Copia e Cola</strong> com o código abaixo.
-        </li>
-        <li>Confirme o pagamento no app do banco. A confirmação aparece aqui sozinha.</li>
-      </ol>
-
-      {pix?.qrCodeBase64 && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="ev-qr" src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix para pagar a inscrição" />
-      )}
-
-      {pix?.qrCode ? (
-        <div className="rp-stack" style={{ gap: 8 }}>
-          <CopyButton text={pix.qrCode} label="Copiar código Pix" className="rp-btn block" icon={<Icon name="copy" size={18} />} />
-          <label className="rp-sr" htmlFor="ev-pix-code">
-            Código Pix copia e cola
-          </label>
-          <textarea id="ev-pix-code" className="rp-input ev-code" readOnly rows={3} value={pix.qrCode} onFocus={(e) => e.currentTarget.select()} />
-        </div>
-      ) : (
-        <p className="rp-alert">Não recebemos o código deste Pix. Gere outro para continuar.</p>
-      )}
 
       <div className={`ev-timer${timeUp ? " over" : ""}`} role="timer" aria-live="off">
         <Icon name="clock" size={20} />
@@ -244,17 +245,57 @@ export default function Pagamento() {
         )}
       </div>
 
+      {pix?.qrCodeBase64 && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="ev-qr" src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix para pagar a inscrição" />
+      )}
+
+      {pix?.qrCode ? (
+        <div className="ev-copy">
+          <CopyButton text={pix.qrCode} label="Copiar código Pix" className="rp-btn block coral" icon={<Icon name="copy" size={18} />} />
+          <details className="ev-code-box">
+            <summary>Ver o código</summary>
+            <label className="rp-sr" htmlFor="ev-pix-code">
+              Código Pix copia e cola
+            </label>
+            <textarea id="ev-pix-code" className="rp-input ev-code" readOnly rows={4} value={pix.qrCode} onFocus={(e) => e.currentTarget.select()} />
+          </details>
+        </div>
+      ) : (
+        <p className="rp-alert">Não recebemos o código deste Pix. Gere outro para continuar.</p>
+      )}
+
       <p className="ev-waiting" role="status">
-        <span className="ev-dot" aria-hidden="true" /> Aguardando o pagamento. Não precisa atualizar a página.
+        <span className="ev-dot" aria-hidden="true" /> Aguardando o pagamento
       </p>
-      {pollTrouble && <p className="rp-muted ev-small">Sem conexão no momento. Continuamos tentando.</p>}
+      {pollTrouble && <p className="rp-muted ev-small center">Sem conexão no momento. Continuamos tentando.</p>}
+
+      <section className="ev-howto" aria-labelledby="ev-howto-title">
+        <h2 id="ev-howto-title">Como pagar</h2>
+        <ol>
+          <li>
+            <span className="n">1</span>
+            <span>Abra o <strong>app do seu banco</strong> e escolha <strong>Pix</strong>.</span>
+          </li>
+          <li>
+            <span className="n">2</span>
+            <span>
+              <strong>Leia o QR Code</strong> com a câmera ou escolha <strong>Pix Copia e Cola</strong> e cole o código.
+            </span>
+          </li>
+          <li>
+            <span className="n">3</span>
+            <span>Confirme no app do banco. A confirmação aparece aqui sozinha, sem atualizar a página.</span>
+          </li>
+        </ol>
+      </section>
 
       {!pix?.qrCode && (
         <button type="button" className="rp-btn block coral" onClick={purchase} disabled={busy}>
           {busy ? "Gerando…" : "Gerar outro Pix"}
         </button>
       )}
-      <p className="rp-muted ev-small">
+      <p className="rp-muted ev-small center">
         Pagamento processado pelo Mercado Pago. Se você já pagou e fechou esta página, a confirmação chega por e-mail e aparece em{" "}
         <Link href={MY_EVENTS}>Meus eventos</Link>.
       </p>
