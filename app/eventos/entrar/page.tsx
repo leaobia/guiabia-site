@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ErrorMessage, Field, formValues, Loading, useFieldErrors } from "../../recrutadora/ui";
-import { SIGNUP, useAccount } from "../AccountProvider";
+import { FORGOT, SIGNUP, useAccount } from "../AccountProvider";
 import { AuthBox, NextLink } from "../Shell";
 
 export default function Entrar() {
@@ -40,7 +39,7 @@ export default function Entrar() {
           <input className="rp-input" type="password" autoComplete="current-password" />
         </Field>
         <p style={{ marginTop: -6 }}>
-          <Link href="/recrutadora/esqueci-senha">Esqueci a senha</Link>
+          <NextLink to={FORGOT}>Esqueci a senha</NextLink>
         </p>
         <button className="rp-btn block" disabled={busy}>
           {busy ? "Entrando…" : "Entrar"}

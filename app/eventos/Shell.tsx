@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import Icon from "../recrutadora/icons";
-import { EVENTS, LOGIN, MY_EVENTS, safeNext, useAccount, withNext } from "./AccountProvider";
+import { EVENTS, FORGOT, LOGIN, MY_EVENTS, safeNext, SIGNUP, useAccount, withNext } from "./AccountProvider";
 
 /** Barra do topo dos eventos: vitrine, Meus eventos e entrar/sair. */
 export default function Shell({ children }: { children: ReactNode }) {
   const { status, logout } = useAccount("public");
   const pathname = usePathname();
   const current = (href: string) => (pathname === href ? "page" : undefined);
-  const authPage = pathname.startsWith(LOGIN) || pathname.startsWith("/eventos/cadastro");
+  const authPage = pathname.startsWith(LOGIN) || pathname.startsWith(SIGNUP) || pathname.startsWith(FORGOT);
 
   return (
     <>
@@ -61,14 +61,28 @@ export function AuthBox({ title, intro, children }: { title: string; intro?: Rea
   );
 }
 
-function NextLinkInner({ to, children }: { to: string; children: ReactNode }) {
+type NextLinkProps = { to: string; children: ReactNode; className?: string };
+
+function NextLinkInner({ to, children, className }: NextLinkProps) {
   const next = safeNext(useSearchParams().get("next"));
-  return <Link href={withNext(to, next)}>{children}</Link>;
+  return (
+    <Link href={withNext(to, next)} className={className}>
+      {children}
+    </Link>
+  );
 }
 
-/** Link entre entrar e cadastro que mantém a página para onde voltar (?next=). */
-export const NextLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Suspense fallback={<Link href={to}>{children}</Link>}>
-    <NextLinkInner to={to}>{children}</NextLinkInner>
+/** Link entre entrar, cadastro e esqueci a senha que mantém a página para onde voltar (?next=). */
+export const NextLink = ({ to, children, className }: NextLinkProps) => (
+  <Suspense
+    fallback={
+      <Link href={to} className={className}>
+        {children}
+      </Link>
+    }
+  >
+    <NextLinkInner to={to} className={className}>
+      {children}
+    </NextLinkInner>
   </Suspense>
 );

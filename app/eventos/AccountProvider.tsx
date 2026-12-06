@@ -26,6 +26,7 @@ export const EVENTS = "/eventos";
 export const MY_EVENTS = "/eventos/meus";
 export const LOGIN = "/eventos/entrar";
 export const SIGNUP = "/eventos/cadastro";
+export const FORGOT = "/eventos/esqueci-a-senha";
 export const VERIFY = "/eventos/verificar-email";
 export const paymentPath = (eventId: string) => `/eventos/${encodeURIComponent(eventId)}/pagamento`;
 
