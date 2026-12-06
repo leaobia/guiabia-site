@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ErrorMessage, Field, formValues, Loading, useFieldErrors } from "../../recrutadora/ui";
 import { FORGOT, SIGNUP, useAccount } from "../AccountProvider";
 import { AuthBox, NextLink } from "../Shell";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Entrar() {
   const { ready, login } = useAccount("guest");
@@ -36,7 +37,7 @@ export default function Entrar() {
           <input className="rp-input" type="email" autoComplete="email" />
         </Field>
         <Field label="Senha" name="password" required error={fields.errors.password}>
-          <input className="rp-input" type="password" autoComplete="current-password" />
+          <PasswordInput autoComplete="current-password" />
         </Field>
         <p style={{ marginTop: -6 }}>
           <NextLink to={FORGOT}>Esqueci a senha</NextLink>

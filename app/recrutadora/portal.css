@@ -339,3 +339,11 @@ textarea.rp-input { resize:vertical; min-height:120px; }
 @media (max-width:420px) { .rp-import-preview img { width:110px; } }
 .rp-input.rp-auto { border-color:#a77fd6; background:#f7f0fd; box-shadow:0 0 0 3px rgba(167,127,214,.18); }
 .rp-chips.rp-auto { padding:8px; margin:-8px; border-radius:16px; background:#f7f0fd; box-shadow:0 0 0 2px rgba(167,127,214,.45); }
+
+/* campo de senha com o botão de olho (components/PasswordInput), no portal e nos eventos */
+.pw-field { position:relative; }
+.pw-field .rp-input { width:100%; padding-right:56px; }
+.pw-toggle { position:absolute; top:50%; right:6px; transform:translateY(-50%); width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:12px; background:transparent; color:var(--rp-muted); cursor:pointer; }
+.pw-toggle:hover { color:var(--violet); background:var(--mist); }
+.pw-toggle:focus-visible { outline:3px solid var(--violet); outline-offset:1px; }
+.pw-toggle[aria-pressed="true"] { color:var(--violet); }

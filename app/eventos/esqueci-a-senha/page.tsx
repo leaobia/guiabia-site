@@ -8,6 +8,7 @@ import { api } from "@/lib/recrutadora/api";
 import { ErrorMessage, Field, formValues, Loading, Success, useFieldErrors } from "../../recrutadora/ui";
 import { LOGIN, useAccount } from "../AccountProvider";
 import { AuthBox, NextLink } from "../Shell";
+import PasswordInput from "@/components/PasswordInput";
 
 type Step = "email" | "code" | "done";
 const CODE_RULE = { required: true, pattern: [/^\d{6}$/, "O código tem 6 números."] as [RegExp, string] };
@@ -82,10 +83,10 @@ export default function EsqueciASenha() {
             <input className="rp-input rp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
           </Field>
           <Field label="Nova senha" name="newPassword" required hint="Mínimo 8 caracteres." error={fields.errors.newPassword}>
-            <input className="rp-input" type="password" autoComplete="new-password" />
+            <PasswordInput autoComplete="new-password" />
           </Field>
           <Field label="Repita a nova senha" name="confirm" required error={fields.errors.confirm}>
-            <input className="rp-input" type="password" autoComplete="new-password" />
+            <PasswordInput autoComplete="new-password" />
           </Field>
           <button className="rp-btn block" disabled={busy}>
             {busy ? "Salvando…" : "Trocar senha"}

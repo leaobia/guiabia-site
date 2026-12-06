@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ErrorMessage, Field, formValues, Loading, RequiredNote, useFieldErrors } from "../../recrutadora/ui";
 import { LOGIN, useAccount } from "../AccountProvider";
 import { AuthBox, NextLink } from "../Shell";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Cadastro() {
   const { ready, register } = useAccount("guest");
@@ -47,10 +48,10 @@ export default function Cadastro() {
           <input className="rp-input" type="email" autoComplete="email" />
         </Field>
         <Field label="Senha" name="password" required hint="Mínimo 8 caracteres." error={fields.errors.password}>
-          <input className="rp-input" type="password" autoComplete="new-password" />
+          <PasswordInput autoComplete="new-password" />
         </Field>
         <Field label="Repita a senha" name="confirm" required error={fields.errors.confirm}>
-          <input className="rp-input" type="password" autoComplete="new-password" />
+          <PasswordInput autoComplete="new-password" />
         </Field>
         <p className="rp-muted">
           Ao criar a conta, você declara ter 18 anos ou mais e concorda com os <Link href="/termo">Termos de Uso</Link> e a{" "}

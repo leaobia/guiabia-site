@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import FounderBanner from "../FounderBanner";
 import { usePortal } from "../PortalProvider";
 import { AuthCard, ErrorMessage, Field, formValues, Loading, useFieldErrors } from "../ui";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Entrar() {
   const { ready, login } = usePortal("guest");
@@ -38,7 +39,7 @@ export default function Entrar() {
           <input className="rp-input" type="email" autoComplete="email" />
         </Field>
         <Field label="Senha" name="password" required error={fields.errors.password}>
-          <input className="rp-input" type="password" autoComplete="current-password" />
+          <PasswordInput autoComplete="current-password" />
         </Field>
         <p style={{ marginTop: -6 }}>
           <Link href="/recrutadora/esqueci-senha">Esqueci a senha</Link>
