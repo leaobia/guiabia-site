@@ -24,8 +24,8 @@ function InstagramIcon() {
   );
 }
 
-/** support: mostra o link "Apoie o projeto". Só na página inicial e na /apoie (nunca nas páginas que o app abre). */
-export default function Footer({ support = false }: { support?: boolean }) {
+/** support: mostra o link "Apoie o projeto". Desligue (support={false}) nas páginas que o app abre, como Excluir conta. */
+export default function Footer({ support = true }: { support?: boolean }) {
   const links: FooterLink[] = [
     ...(support ? [{ label: "Apoie o projeto", href: siteConfig.supportUrl }] : []),
     { label: "Política de privacidade", href: siteConfig.privacyUrl },

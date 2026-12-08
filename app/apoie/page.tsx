@@ -81,7 +81,7 @@ export default async function Apoie() {
         </div>
       </section>
 
-      <div className="wrap"><Footer support /></div>
+      <div className="wrap"><Footer /></div>
     </main>
   );
 }

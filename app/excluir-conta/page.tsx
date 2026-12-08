@@ -151,7 +151,7 @@ export default function ExcluirConta() {
         </p>
       </main>
       <div className="wrap">
-        <Footer />
+        <Footer support={false} />
       </div>
     </>
   );

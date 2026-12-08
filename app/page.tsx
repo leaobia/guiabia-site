@@ -83,7 +83,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="wrap"><Footer support /></div>
+      <div className="wrap"><Footer /></div>
     </main>
   );
 }
