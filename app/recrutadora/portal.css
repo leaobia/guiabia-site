@@ -372,3 +372,4 @@ textarea.rp-input { resize:vertical; min-height:120px; }
 .rp-faq summary { font-size:1.05rem; color:var(--violet); list-style-position:outside; }
 .rp-faq details[open] summary { margin-bottom:8px; }
 .rp-faq p { color:var(--rp-muted); }
+@media (max-width:600px) { .rp-founder-strip-date { display:none; } }

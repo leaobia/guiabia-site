@@ -73,14 +73,14 @@ export function FounderStrip({ href }: { href: string }) {
   if (!useFounderActive()) return null;
   return (
     <Link className="rp-founder-strip" href={href}>
-      <span aria-hidden="true">💜</span> <strong>Recrutadora Fundadora:</strong> 12 meses grátis até 31/01
+      <span aria-hidden="true">💜</span> <strong>Recrutadora Fundadora:</strong> 12 meses de vagas ilimitadas<span className="rp-founder-strip-date"> · cadastro até 31/01</span>
       <Icon name="arrowRight" size={16} />
     </Link>
   );
 }
 
-/** Texto dos "dias grátis": durante a campanha, só a oferta de fundadora (uma mensagem só). */
-export const FOUNDER_FREE = "12 meses grátis para Recrutadoras Fundadoras";
+/** Oferta de fundadora (sem a palavra "grátis": a cortesia é de vagas ilimitadas; depois seguem as vagas grátis do mês). */
+export const FOUNDER_FREE = "12 meses de vagas ilimitadas para Recrutadoras Fundadoras";
 
 /** Destaque da campanha Recrutadora Fundadora, com o tutorial logo abaixo. */
 export default function FounderBanner({ compact = false }: { compact?: boolean }) {
@@ -93,8 +93,8 @@ export default function FounderBanner({ compact = false }: { compact?: boolean }
           <span aria-hidden="true">💜</span> Seja uma Recrutadora Fundadora da Bia
         </h2>
         <p>
-          Cadastre-se até 31/01/2027 e ganhe <strong>12 meses grátis para publicar vagas</strong>. A cortesia é
-          liberada na hora do cadastro. Sem cartão, sem compromisso.
+          Cadastre-se até 31/01/2027 e ganhe <strong>12 meses de vagas ilimitadas</strong>. A cortesia é
+          liberada na hora do cadastro. Sem cartão, sem compromisso. Depois, você continua com as vagas grátis do mês.
         </p>
       </aside>
       <TutorialVideo compact={compact} />

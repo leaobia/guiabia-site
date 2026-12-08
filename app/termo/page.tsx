@@ -178,8 +178,9 @@ export default function Termos() {
       </p>
       <p>
         3.9. Recrutadoras que se cadastrarem até 31/01/2027 recebem 12 meses
-        grátis para publicar vagas (Recrutadora Fundadora), liberados em até 48h após o
-        cadastro.
+        de vagas ilimitadas (Recrutadora Fundadora), liberados em até 48h após o
+        cadastro. Ao fim da cortesia, nada é cobrado e a conta segue com as vagas
+        grátis do mês (item 3.5).
       </p>
 
       <h2 id="reembolso" style={h2Style}>

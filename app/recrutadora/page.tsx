@@ -109,7 +109,7 @@ export default function Apresentacao() {
   const benefits = founder
     ? BENEFITS.map((b) =>
         b.title === "Vagas grátis todo mês"
-          ? { ...b, title: "12 meses grátis", text: "Recrutadoras Fundadoras que se cadastram até 31/01/2027 ganham 12 meses grátis para publicar vagas, sem cartão." }
+          ? { ...b, title: "12 meses de vagas ilimitadas", text: "Recrutadoras Fundadoras que se cadastram até 31/01/2027 publicam vagas sem limite por 12 meses, sem cartão. Depois, seguem com as vagas grátis do mês." }
           : b
       )
     : BENEFITS;
@@ -276,7 +276,7 @@ export default function Apresentacao() {
               <h2>Sua próxima contratação pode estar no GuiaBia.</h2>
               <p>
                 {founder
-                  ? `${FOUNDER_FREE}: cadastre-se até 31/01/2027 e publique vagas sem pagar nada.`
+                  ? `${FOUNDER_FREE}: cadastre-se até 31/01/2027 e publique sem limite.`
                   : "Crie sua conta grátis e publique sua primeira vaga hoje. Sem cartão de crédito."}
               </p>
               <Link className="rp-btn coral" href={cta}>
