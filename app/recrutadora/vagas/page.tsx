@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
-import { api, courtesyUntil, formatDate, JOB_STATUS_LABEL, WORK_MODEL_LABEL, type Job, type WorkModel } from "@/lib/recrutadora/api";
+import { api, courtesyUntil, formatDate, formatDayMonthBr, JOB_STATUS_LABEL, WORK_MODEL_LABEL, type Job, type WorkModel } from "@/lib/recrutadora/api";
 import Icon, { type IconName } from "../icons";
 import { FounderCardEntry, FounderCardInvite, FounderGroupEntry } from "../carteirinha/Invite";
 import { usePortal, VERIFY } from "../PortalProvider";
-import { AccessBlock, canPublish, ErrorMessage, Loading, PortalShell } from "../ui";
+import { AccessBlock, canManage, canPost, ErrorMessage, Loading, PortalShell, QuotaBlock } from "../ui";
 
 const NEW_JOB = "/recrutadora/vagas/nova";
 const WORK_ICON: Record<WorkModel, IconName> = { remote: "laptop", hybrid: "home", presential: "building" };
@@ -29,7 +29,8 @@ export default function Vagas() {
   // Candidaturas com status "submitted" (novas) por vaga; a lista de vagas só traz o total
   const [newByJob, setNewByJob] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const allowed = canPublish(profile);
+  const allowed = canManage(profile);
+  const posting = canPost(profile);
 
   useEffect(() => {
     if (!ready || !allowed) return;
@@ -54,9 +55,9 @@ export default function Vagas() {
   const active = jobs?.filter((j) => j.status === "active").length ?? 0;
   const views = jobs?.reduce((s, j) => s + j.viewsCount, 0) ?? 0;
   const newApps = newByJob ? Object.values(newByJob).reduce((s, n) => s + n, 0) : null;
-  const trial = profile?.trialActive ? String(profile.trialDaysRemaining) : "—";
-  // Cortesia (ex.: Recrutadora Fundadora) vale mais que o teste: mostra a data de fim no lugar do contador
   const courtesy = courtesyUntil(profile);
+  const free = profile?.freeJobs;
+  const renew = free ? formatDayMonthBr(free.resetsAt) : "";
 
   return (
     <PortalShell>
@@ -67,10 +68,16 @@ export default function Vagas() {
             <h1>Olá{company ? `, ${company}` : ""}!</h1>
             <p>Que bom ter você aqui. Vamos encontrar ótimas profissionais?</p>
           </div>
-          {allowed && (
+          {posting ? (
             <Link className="rp-btn light" href={NEW_JOB}>
               <Icon name="plus" size={18} /> Nova vaga
             </Link>
+          ) : (
+            allowed && (
+              <button type="button" className="rp-btn light" disabled title="Sem vagas grátis disponíveis neste mês">
+                <Icon name="plus" size={18} /> Nova vaga
+              </button>
+            )
           )}
         </section>
 
@@ -78,6 +85,7 @@ export default function Vagas() {
         <FounderGroupEntry user={user} />
         <FounderCardEntry user={user} />
         <AccessBlock profile={profile} />
+        <QuotaBlock profile={profile} />
         {user && !user.emailVerified && (
           <p className="rp-notice">
             <Icon name="mail" size={22} />
@@ -93,16 +101,23 @@ export default function Vagas() {
             <Stat icon="briefcase" value={jobs ? active : "…"} label="vagas ativas" />
             <Stat icon="sparkle" tone="coral" value={newApps ?? "…"} label="candidaturas novas" />
             <Stat icon="eye" tone="ok" value={jobs ? views : "…"} label="visualizações" />
-            {courtesy ? (
-              <Stat icon="calendar" tone="ok small" value={courtesy} label="cortesia liberada" />
-            ) : (
+            {profile?.unlimitedJobs ? (
+              <Stat
+                icon="sparkle"
+                tone="ok small"
+                value="Vagas ilimitadas"
+                label={profile.complimentary ? `Recrutadora Fundadora · cortesia ${courtesy}` : "com o BIA Pro"}
+              />
+            ) : free && free.limit <= 0 ? (
+              <Stat icon="clock" tone="gold small" value="Pausada" label="a publicação de vagas grátis" />
+            ) : free ? (
               <Stat
                 icon="clock"
                 tone="gold"
-                value={trial}
-                label={profile?.trialActive ? (profile.trialDaysRemaining === 1 ? "dia de teste" : "dias de teste") : "teste grátis encerrado"}
+                value={`${Math.min(free.used, free.limit)} de ${free.limit}`}
+                label={`vagas grátis usadas deste mês${renew ? ` · renova em ${renew}` : ""}`}
               />
-            )}
+            ) : null}
           </div>
         )}
 
@@ -116,9 +131,11 @@ export default function Vagas() {
               Tem muita mulher talentosa esperando uma oportunidade. Publique uma vaga e a gente leva até
               elas pelo app GuiaBia.
             </p>
-            <Link className="rp-btn coral" href={NEW_JOB}>
-              <Icon name="plus" size={18} /> Publicar a primeira vaga
-            </Link>
+            {posting && (
+              <Link className="rp-btn coral" href={NEW_JOB}>
+                <Icon name="plus" size={18} /> Publicar a primeira vaga
+              </Link>
+            )}
           </div>
         )}
 

@@ -2,8 +2,8 @@ import Link from "next/link";
  
 export const metadata = { title: "Termos de uso | Bia" };
  
-const VERSAO = "1.3";
-const ATUALIZADO_EM = "18 de novembro de 2026";
+const VERSAO = "1.4";
+const ATUALIZADO_EM = "8 de dezembro de 2026";
 const DESENVOLVEDORA = "BIANCA PEREIRA LEÃO";
 const EMAIL_SUPORTE = "bia.comunidade.feminina@gmail.com";
 const ENDERECO = "Alameda Rio Negro, 503, Sala 2020 – Alphaville – Barueri/SP – CEP 06454-000";
@@ -152,10 +152,13 @@ export default function Termos() {
         se nenhuma tentativa for aprovada, o acesso ao plano é encerrado.
       </p>
       <p>
-        3.5. Ao ativar o perfil de recrutadora, você ganha 30 dias grátis para
-        publicar vagas. O teste grátis não vira assinatura automaticamente: ao
-        fim dele, nada é cobrado. Se você assinar o Bia Pro durante o teste, a
-        cobrança começa na data da assinatura.
+        3.5. Toda conta de recrutadora pode publicar um número de vagas grátis
+        por mês, definido pelo Bia e que pode mudar. A quantidade disponível e
+        quantas já foram usadas aparecem no Portal da Recrutadora. A cota
+        renova no dia 1º de cada mês, à 0h (horário de Brasília), e vaga
+        apagada continua contando na cota do mês. As vagas grátis não geram
+        cobrança e não viram assinatura automaticamente. Com o Bia Pro, a
+        publicação de vagas é ilimitada.
       </p>
       <p>
         3.6. Cursos pagos são comprados avulsos pelo Google Play, com acesso

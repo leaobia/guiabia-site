@@ -23,15 +23,22 @@ export type User = {
 export type RecruiterProfile = {
   isRecruiter: boolean;
   companyName: string | null;
+  /** Área de recrutadora liberada (listar, editar, encerrar vagas e ver candidaturas). Só a recusada fica de fora. */
   hasAccess: boolean;
-  trialActive: boolean;
-  trialDaysRemaining: number;
-  /** Cortesia de vagas (ex.: Recrutadora Fundadora). Tem prioridade sobre o teste grátis. */
+  /** Pode publicar uma vaga agora. O e-mail confirmado é checado à parte. */
+  canPostJobs: boolean;
+  /** Publica sem limite (BIA Pro ou Recrutadora Fundadora). */
+  unlimitedJobs: boolean;
+  freeJobs: FreeJobs;
+  /** Cortesia de vagas (ex.: Recrutadora Fundadora). */
   complimentary?: boolean;
   /** Fim da cortesia (null = vitalícia). */
   complimentaryExpiresAt?: string | null;
   verificationStatus: "none" | "pending" | "approved" | "rejected" | string;
 };
+
+/** Vagas grátis do mês. Renova no dia 1º, à 0 h de Brasília (resetsAt em ISO UTC); vaga apagada continua contando. */
+export type FreeJobs = { unlimited: boolean; limit: number; used: number; remaining: number; resetsAt: string };
 
 export type WorkModel = "remote" | "hybrid" | "presential";
 export type JobStatus = "active" | "closed" | "archived";
@@ -325,7 +332,6 @@ export const api = {
 
 /* ---------- textos ---------- */
 
-export const NO_ACCESS_MESSAGE = "Seu período de teste acabou. Para continuar publicando vagas, assine o BIA Pro.";
 
 export const WORK_MODEL_LABEL: Record<WorkModel, string> = {
   remote: "Remoto",
@@ -362,6 +368,14 @@ export const formatCents = (cents: number) =>
 export const formatDateBr = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+};
+
+/** Dia e mês no horário de Brasília, ex.: "01/01" (quando as vagas grátis renovam). */
+export const formatDayMonthBr = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 };
 
 /** "até 18/11/2027" ou "sem data de fim" para a cortesia; null se a conta não tem cortesia. */

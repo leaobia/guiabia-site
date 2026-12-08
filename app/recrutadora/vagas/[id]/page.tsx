@@ -17,7 +17,7 @@ import {
 import Icon from "../../icons";
 import { HOME, usePortal } from "../../PortalProvider";
 import { useConfirm } from "../../ConfirmDialog";
-import { AccessBlock, canPublish, ErrorMessage, Loading, PortalShell } from "../../ui";
+import { AccessBlock, canManage, ErrorMessage, Loading, PortalShell } from "../../ui";
 
 const STATUSES = Object.keys(APPLICATION_STATUS_LABEL) as ApplicationStatus[];
 // O link do currículo vale 15 minutos; ao voltar para a aba depois de 10, a lista é recarregada
@@ -34,7 +34,7 @@ const initials = (name: string) =>
 export default function Candidatas() {
   const { id } = useParams<{ id: string }>();
   const { ready, profile } = usePortal("recruiter");
-  const allowed = canPublish(profile);
+  const allowed = canManage(profile);
   const [job, setJob] = useState<Job | null>(null);
   const [apps, setApps] = useState<Application[] | null>(null);
   const [filter, setFilter] = useState<ApplicationStatus | "all">("all");

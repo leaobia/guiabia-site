@@ -15,13 +15,13 @@ const BENEFITS: { icon: IconName; tone: string; title: string; text: string }[] 
     icon: "heart",
     tone: "coral",
     title: "Vagas para mulheres",
-    text: "Sua vaga aparece no app GuiaBia, para mulheres que buscam trabalho, recolocação ou um novo começo.",
+    text: "Sua vaga aparece no app GuiaBia, no celular de mulheres que buscam trabalho, recolocação ou um novo começo.",
   },
   {
     icon: "sparkle",
     tone: "",
-    title: "Grátis no início",
-    text: "Ative o perfil de recrutadora e publique vagas por 30 dias sem pagar nada.",
+    title: "Vagas grátis todo mês",
+    text: "Publique vagas grátis todo mês, sem cartão de crédito. Precisa de mais? Com o BIA Pro, é sem limite.",
   },
   {
     icon: "users",
@@ -29,17 +29,86 @@ const BENEFITS: { icon: IconName; tone: string; title: string; text: string }[] 
     title: "Candidatas organizadas",
     text: "Veja o currículo de cada candidata e marque quem foi analisada, pré-selecionada ou contratada.",
   },
+  {
+    icon: "badge",
+    tone: "ok",
+    title: "Vagas afirmativas",
+    text: "Marque se a vaga é para mães, mulheres 50+, PCD ou em transição de carreira, e ela chega a quem você quer contratar.",
+  },
+  {
+    icon: "camera",
+    tone: "coral",
+    title: "Publique em minutos",
+    text: "Já tem a vaga pronta numa imagem ou num texto? Envie e o formulário é preenchido para você só revisar e publicar.",
+  },
+  {
+    icon: "pin",
+    tone: "",
+    title: "Endereço no mapa",
+    text: "Vaga presencial ou híbrida vai com o endereço marcado no mapa, para as candidatas saberem onde fica.",
+  },
 ];
+
+const FREE_PLAN = [
+  "Vagas grátis todo mês (renovam no dia 1º)",
+  "Sem cartão de crédito",
+  "Candidatas e currículos organizados por vaga",
+  "Vagas afirmativas e endereço no mapa",
+];
+
+const PRO_PLAN = [
+  "Vagas sem limite",
+  "Tudo o que o plano grátis tem",
+  "Assinatura pelo site ou pelo app",
+  "Cancele quando quiser",
+];
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "É grátis mesmo?",
+    a: "Sim. Toda conta publica vagas grátis todo mês, sem cartão de crédito. Você só paga se quiser publicar vagas sem limite, com o BIA Pro.",
+  },
+  {
+    q: "Quantas vagas grátis posso publicar?",
+    a: "A quantidade do mês aparece no portal, junto com quantas você já usou. A cota renova no dia 1º de cada mês. Vaga apagada continua contando.",
+  },
+  {
+    q: "Quem vê a minha vaga?",
+    a: "As mulheres que usam o app GuiaBia. Elas se candidatam pelo app, e você recebe o currículo de cada uma aqui no portal.",
+  },
+  {
+    q: "Posso usar a mesma conta do app?",
+    a: "Pode. Entre com o mesmo e-mail e senha que você usa no app GuiaBia.",
+  },
+  {
+    q: "E se eu assinar o BIA Pro?",
+    a: "Você publica vagas sem limite. A assinatura renova sozinha ao fim de cada período, e você cancela quando quiser.",
+  },
+];
+
+const Checklist = ({ items }: { items: string[] }) => (
+  <ul className="rp-checklist">
+    {items.map((item) => (
+      <li key={item}>
+        <span className="ico" aria-hidden="true">
+          <Icon name="check" size={16} />
+        </span>
+        {item}
+      </li>
+    ))}
+  </ul>
+);
 
 export default function Apresentacao() {
   const { status, user, profile } = usePortal("public");
   const loggedIn = status === "ready";
   const cta = loggedIn ? nextStep(user, profile) : SIGNUP;
   const ctaLabel = loggedIn ? "Ir para o portal" : "Começar";
+  const ctaLong = loggedIn ? "Ir para o portal" : "Criar conta grátis";
   const founder = useFounderActive();
   const benefits = founder
     ? BENEFITS.map((b) =>
-        b.title === "Grátis no início"
+        b.title === "Vagas grátis todo mês"
           ? { ...b, title: "12 meses grátis", text: "Recrutadoras Fundadoras que se cadastram até 31/01/2027 ganham 12 meses grátis para publicar vagas, sem cartão." }
           : b
       )
@@ -71,12 +140,12 @@ export default function Apresentacao() {
                 Contrate mulheres <em>incríveis</em> pelo GuiaBia.
               </h1>
               <p className="lead">
-                Publique suas vagas no app que acolhe e conecta mulheres a estudo, trabalho e renda. Comece
-                grátis e acompanhe cada candidata em um só lugar.
+                Publique vagas grátis todo mês, sem cartão. Sua vaga chega a mulheres que estão buscando trabalho
+                agora, e cada candidata fica organizada num só lugar.
               </p>
               <div className="rp-row">
                 <Link className="rp-btn coral" href={cta}>
-                  {ctaLabel} <Icon name="arrowRight" size={18} />
+                  {ctaLong} <Icon name="arrowRight" size={18} />
                 </Link>
                 {!loggedIn && (
                   <Link className="rp-btn ghost" href={LOGIN}>
@@ -84,6 +153,11 @@ export default function Apresentacao() {
                   </Link>
                 )}
               </div>
+              <ul className="rp-hero-checks">
+                <li><Icon name="check" size={16} /> Vagas grátis todo mês</li>
+                <li><Icon name="check" size={16} /> Sem cartão de crédito</li>
+                <li><Icon name="check" size={16} /> Mesma conta do app</li>
+              </ul>
             </div>
 
             <div className="rp-hero-art" aria-hidden="true">
@@ -128,6 +202,31 @@ export default function Apresentacao() {
           </div>
         </section>
 
+        <section className="rp-section rp-offers-section" aria-labelledby="planos">
+          <div className="wrap rp-stack lg">
+            <div className="rp-stack" style={{ gap: 8 }}>
+              <h2 id="planos">Comece grátis. Assine só se precisar.</h2>
+              <p className="rp-muted rp-section-lead">Sem pegadinha: o plano grátis não vira assinatura sozinho.</p>
+            </div>
+            <div className="rp-grid two rp-offers">
+              <article className="rp-card rp-offer">
+                <span className="rp-pill">Grátis</span>
+                <h3>Para começar e para quem contrata de vez em quando</h3>
+                <Checklist items={FREE_PLAN} />
+                <Link className="rp-btn coral" href={cta}>
+                  {ctaLong} <Icon name="arrowRight" size={18} />
+                </Link>
+              </article>
+              <article className="rp-card rp-offer pro">
+                <span className="rp-pill">BIA Pro</span>
+                <h3>Para quem contrata sempre</h3>
+                <Checklist items={PRO_PLAN} />
+                <p className="rp-offer-note">Assine quando quiser, direto no portal, depois de criar a conta.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <section className="rp-section" style={{ paddingTop: 0 }}>
           <div className="wrap rp-stack lg">
             <h2>Como funciona</h2>
@@ -138,13 +237,35 @@ export default function Apresentacao() {
               </li>
               <li>
                 <h3>Publique a vaga</h3>
-                <p className="rp-muted">Em dois passos, com a prévia de como ela aparece no app. Marque se é uma vaga afirmativa.</p>
+                <p className="rp-muted">
+                  Em dois passos, com a prévia de como ela aparece no app. Se já tiver a vaga em imagem ou texto, o
+                  formulário é preenchido para você.
+                </p>
               </li>
               <li>
                 <h3>Receba candidatas</h3>
                 <p className="rp-muted">Veja os currículos e atualize a situação de cada candidatura.</p>
               </li>
             </ol>
+            <div>
+              <Link className="rp-btn" href={cta}>
+                {ctaLong} <Icon name="arrowRight" size={18} />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="rp-section" style={{ paddingTop: 0 }} aria-labelledby="duvidas">
+          <div className="wrap rp-stack lg">
+            <h2 id="duvidas">Perguntas frequentes</h2>
+            <div className="rp-faq">
+              {FAQ.map(({ q, a }) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -156,10 +277,10 @@ export default function Apresentacao() {
               <p>
                 {founder
                   ? `${FOUNDER_FREE}: cadastre-se até 31/01/2027 e publique vagas sem pagar nada.`
-                  : "Ative o perfil de recrutadora e ganhe 30 dias grátis para publicar vagas."}
+                  : "Crie sua conta grátis e publique sua primeira vaga hoje. Sem cartão de crédito."}
               </p>
               <Link className="rp-btn coral" href={cta}>
-                {ctaLabel} <Icon name="arrowRight" size={18} />
+                {ctaLong} <Icon name="arrowRight" size={18} />
               </Link>
             </div>
           </div>

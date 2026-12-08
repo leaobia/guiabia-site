@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cloneElement, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import Avatar from "@/components/Avatar";
-import { ApiError, NO_ACCESS_MESSAGE, type RecruiterProfile } from "@/lib/recrutadora/api";
+import { ApiError, courtesyUntil, formatDayMonthBr, type RecruiterProfile } from "@/lib/recrutadora/api";
 import { FOUNDER_FREE, isFounderAccount, useFounderActive } from "./FounderBanner";
 import Icon from "./icons";
 import { ACTIVATE, BILLING, HOME, usePortal } from "./PortalProvider";
@@ -33,7 +33,7 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: Re
         <ul>
           <li>
             <span className="ico"><Icon name="sparkle" size={18} /></span>
-            {founder ? FOUNDER_FREE : "30 dias grátis para começar"}
+            {founder ? FOUNDER_FREE : "Vagas grátis todo mês para publicar"}
           </li>
           <li>
             <span className="ico"><Icon name="heart" size={18} /></span>Vagas afirmativas: mães, 50+, PCD e mais
@@ -114,36 +114,68 @@ export const Success = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-/** A API só libera as rotas de vagas para quem tem acesso e não foi rejeitada na moderação. */
-export const canPublish = (profile: RecruiterProfile | null) =>
+/** Área de recrutadora liberada (listar, editar, encerrar vagas, ver candidaturas). Só a recusada fica de fora. */
+export const canManage = (profile: RecruiterProfile | null) =>
   !!profile?.hasAccess && profile.verificationStatus !== "rejected";
 
-/** Aviso de perfil rejeitado ou sem acesso. Devolve null quando a recrutadora pode publicar. */
+/** Pode publicar uma vaga agora (ilimitada ou com vaga grátis sobrando no mês). O e-mail é checado à parte. */
+export const canPost = (profile: RecruiterProfile | null) => canManage(profile) && !!profile?.canPostJobs;
+
+/** "Você usou 3 de 8 vagas grátis deste mês · renova em 01/01" ou "Vagas ilimitadas…". */
+export function quotaText(profile: RecruiterProfile | null) {
+  if (!profile?.freeJobs && !profile?.unlimitedJobs) return null;
+  if (profile.unlimitedJobs) {
+    const courtesy = courtesyUntil(profile);
+    if (!profile.complimentary) return "Vagas ilimitadas com o BIA Pro";
+    return profile.complimentaryExpiresAt
+      ? `Vagas ilimitadas como Recrutadora Fundadora · cortesia ${courtesy}`
+      : "Vagas ilimitadas como Recrutadora Fundadora";
+  }
+  const { limit, used, resetsAt } = profile.freeJobs;
+  if (limit <= 0) return "A publicação de vagas grátis está pausada";
+  const renew = formatDayMonthBr(resetsAt);
+  return `Você usou ${Math.min(used, limit)} de ${limit} vagas grátis deste mês${renew ? ` · renova em ${renew}` : ""}`;
+}
+
+/** Aviso de perfil recusado pela moderação. Devolve null quando a área está liberada. */
 export function AccessBlock({ profile }: { profile: RecruiterProfile | null }) {
-  if (!profile) return null;
-  if (profile.verificationStatus === "rejected") {
-    return (
-      <div className="rp-notice dark" role="alert">
+  if (!profile || canManage(profile)) return null;
+  return (
+    <div className="rp-notice dark" role="alert">
+      <span>
+        Seu perfil de recrutadora foi rejeitado pela moderação. Não é possível publicar novas vagas. Se
+        achar que foi um engano, fale com a equipe BIA em{" "}
+        <a href="mailto:bia.comunidade.feminina@gmail.com">bia.comunidade.feminina@gmail.com</a>.
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Aviso de vagas grátis esgotadas (ou pausadas) com a chamada para o BIA Pro.
+ * `message` é a mensagem da API quando a publicação foi recusada (FREE_JOBS_LIMIT_REACHED).
+ */
+export function QuotaBlock({ profile, message }: { profile: RecruiterProfile | null; message?: string | null }) {
+  if (!profile || !canManage(profile) || profile.canPostJobs || profile.unlimitedJobs || !profile.freeJobs) return null;
+  const { limit, resetsAt } = profile.freeJobs;
+  const paused = limit <= 0;
+  const renew = formatDayMonthBr(resetsAt);
+  return (
+    <div className="rp-notice dark" role="alert" style={{ flexWrap: "wrap" }}>
+      <Avatar size={52} state="thinking" dot={false} />
+      <span className="rp-stack" style={{ gap: 4, flex: "1 1 260px" }}>
+        <strong>{paused ? "A publicação de vagas grátis está pausada" : "Você usou suas vagas grátis deste mês"}</strong>
         <span>
-          Seu perfil de recrutadora foi rejeitado pela moderação. Não é possível publicar novas vagas. Se
-          achar que foi um engano, fale com a equipe BIA em{" "}
-          <a href="mailto:bia.comunidade.feminina@gmail.com">bia.comunidade.feminina@gmail.com</a>.
+          {message ? `${message} ` : ""}
+          {!paused && renew ? `As vagas grátis renovam em ${renew}.` : ""}
+          {message ? "" : " Com o BIA Pro, você publica vagas sem limite."}
         </span>
-      </div>
-    );
-  }
-  if (!profile.hasAccess) {
-    return (
-      <div className="rp-notice dark" role="alert" style={{ flexWrap: "wrap" }}>
-        <Avatar size={52} state="thinking" dot={false} />
-        <span style={{ flex: "1 1 260px" }}>{NO_ACCESS_MESSAGE}</span>
-        <Link className="rp-btn coral small" href={BILLING}>
-          Assinar o BIA Pro
-        </Link>
-      </div>
-    );
-  }
-  return null;
+      </span>
+      <Link className="rp-btn coral small" href={BILLING}>
+        Publicar sem limite com o BIA Pro
+      </Link>
+    </div>
+  );
 }
 
 /* ---------- campos e validação ---------- */

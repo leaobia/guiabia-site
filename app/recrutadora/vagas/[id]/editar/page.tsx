@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { api, type Job, type JobInput } from "@/lib/recrutadora/api";
 import Icon from "../../../icons";
 import { HOME, usePortal } from "../../../PortalProvider";
-import { AccessBlock, canPublish, ErrorMessage, Loading, PortalShell } from "../../../ui";
+import { AccessBlock, canManage, ErrorMessage, Loading, PortalShell } from "../../../ui";
 import { useConfirm } from "../../../ConfirmDialog";
 import JobForm from "../../JobForm";
 import { handleAccessError } from "../../errors";
@@ -19,7 +19,7 @@ export default function EditarVaga() {
   const [error, setError] = useState<string | null>(null);
   const [archiving, setArchiving] = useState(false);
   const [dialog, confirm] = useConfirm();
-  const allowed = canPublish(profile);
+  const allowed = canManage(profile);
 
   useEffect(() => {
     if (!ready || !allowed) return;
@@ -41,7 +41,9 @@ export default function EditarVaga() {
   const archive = async () => {
     const ok = await confirm({
       title: "Arquivar esta vaga?",
-      message: "Ela sai do app e da sua lista de vagas, e não dá para desfazer pelo portal.",
+      message: profile?.unlimitedJobs
+        ? "Ela sai do app e da sua lista de vagas, e não dá para desfazer pelo portal."
+        : "Ela sai do app e da sua lista de vagas, e não dá para desfazer pelo portal. A vaga continua contando nas vagas grátis deste mês.",
       confirmLabel: "Arquivar vaga",
       danger: true,
     });
@@ -50,6 +52,8 @@ export default function EditarVaga() {
     setError(null);
     try {
       await api.archiveJob(id);
+      // Recarrega o perfil para o contador (vaga apagada continua contando nas vagas grátis do mês)
+      await reload().catch(() => {});
       router.push(HOME);
     } catch (err) {
       setError((err as Error).message);

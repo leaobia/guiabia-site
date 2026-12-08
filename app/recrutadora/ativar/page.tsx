@@ -10,7 +10,7 @@ import Icon from "../icons";
 import { HOME, usePortal } from "../PortalProvider";
 import { ErrorMessage, Field, Loading, PortalShell, RequiredNote, Success, useFieldErrors } from "../ui";
 
-// Ativa o perfil de recrutadora (inicia os 30 dias grátis) ou, se já ativo, troca o nome da empresa.
+// Ativa o perfil de recrutadora ou, se já ativo, troca o nome da empresa.
 export default function Ativar() {
   const { ready, profile, reload } = usePortal("user");
   const founder = useFounderActive();
@@ -84,7 +84,7 @@ export default function Ativar() {
                 </>
               ) : (
                 <>
-                  Ao ativar, você ganha <strong>30 dias grátis</strong> para publicar vagas e receber candidaturas.
+                  Ao ativar, você publica <strong>vagas grátis todo mês</strong> e recebe as candidaturas aqui no portal.
                 </>
               )}
             </span>

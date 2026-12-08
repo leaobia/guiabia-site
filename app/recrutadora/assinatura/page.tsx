@@ -171,7 +171,9 @@ export default function Assinatura() {
           <div className="rp-stack" style={{ gap: 6 }}>
             <h1>Assinatura BIA Pro</h1>
             <p className="rp-muted">
-              Continue publicando vagas e recebendo candidatas depois {profile?.complimentary ? "da cortesia" : "do teste grátis"}.
+              {profile?.complimentary
+                ? "Continue publicando vagas sem limite depois da cortesia."
+                : "Publique vagas sem limite, sem depender das vagas grátis do mês."}
             </p>
           </div>
         </div>
@@ -241,15 +243,6 @@ export default function Assinatura() {
                       ? `Sua cortesia está liberada ${courtesyUntil(profile)}: até lá você publica vagas sem pagar nada.`
                       : "Sua cortesia não tem data de fim: você publica vagas sem pagar nada."}{" "}
                     Se assinar agora, a cobrança começa hoje.
-                  </span>
-                </p>
-              )}
-              {!reactivating && !profile?.complimentary && profile?.trialActive && (
-                <p className="rp-notice">
-                  <Icon name="clock" size={22} />
-                  <span>
-                    Seu teste grátis ainda tem {profile.trialDaysRemaining}{" "}
-                    {profile.trialDaysRemaining === 1 ? "dia" : "dias"}. Se assinar agora, a cobrança começa hoje.
                   </span>
                 </p>
               )}
