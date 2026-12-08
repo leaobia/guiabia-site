@@ -83,7 +83,13 @@ export default function NovaVaga() {
                 </p>
               )
             )}
-            <JobForm submitLabel="Publicar vaga" defaultCompany={company} onSubmit={create} />
+            <JobForm
+              submitLabel="Publicar vaga"
+              defaultCompany={company}
+              onSubmit={create}
+              pro={!!profile?.unlimitedJobs}
+              upgrade={!profile?.unlimitedJobs}
+            />
           </>
         )}
       </div>

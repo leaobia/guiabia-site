@@ -64,6 +64,8 @@ export type Job = {
   status: JobStatus;
   viewsCount: number;
   applicationsCount: number;
+  /** Vaga Pro (publicada com BIA Pro ou como Fundadora): destaque, topo da lista, link externo e WhatsApp. */
+  featured: boolean;
   createdAt: string;
   updatedAt: string;
 };

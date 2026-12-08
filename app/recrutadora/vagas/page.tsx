@@ -154,7 +154,14 @@ export default function Vagas() {
                           {job.title}
                         </Link>
                       </h3>
-                      <span className={`rp-badge ${job.status}`}>{JOB_STATUS_LABEL[job.status]}</span>
+                      <span className="rp-row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                        {job.featured && (
+                          <span className="rp-badge featured">
+                            <Icon name="sparkle" size={14} /> Destaque
+                          </span>
+                        )}
+                        <span className={`rp-badge ${job.status}`}>{JOB_STATUS_LABEL[job.status]}</span>
+                      </span>
                     </div>
                     <div className="rp-meta">
                       <span><Icon name={WORK_ICON[job.workModel]} size={16} /> {WORK_MODEL_LABEL[job.workModel]}</span>

@@ -119,8 +119,13 @@ export default function Candidatas() {
           <section className={`rp-card rp-job ${job.status}`} style={{ gap: 12 }}>
             <div className="rp-between" style={{ alignItems: "flex-start" }}>
               <div className="rp-stack" style={{ gap: 8 }}>
-                <span className={`rp-badge ${job.status}`} style={{ justifySelf: "start" }}>
-                  {JOB_STATUS_LABEL[job.status]}
+                <span className="rp-row" style={{ gap: 6 }}>
+                  <span className={`rp-badge ${job.status}`}>{JOB_STATUS_LABEL[job.status]}</span>
+                  {job.featured && (
+                    <span className="rp-badge featured">
+                      <Icon name="sparkle" size={14} /> Destaque
+                    </span>
+                  )}
                 </span>
                 <h1>{job.title}</h1>
               </div>

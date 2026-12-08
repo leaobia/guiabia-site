@@ -74,7 +74,13 @@ export default function EditarVaga() {
         {allowed && !job && !error && <Loading />}
         {job && (
           <>
-            <JobForm initial={job} submitLabel="Salvar alterações" onSubmit={save} />
+            <JobForm
+              initial={job}
+              submitLabel="Salvar alterações"
+              onSubmit={save}
+              pro={!!job.featured}
+              upgrade={!profile?.unlimitedJobs}
+            />
             <section className="rp-card rp-stack" style={{ maxWidth: 720 }}>
               <h2>Arquivar vaga</h2>
               <p className="rp-muted">

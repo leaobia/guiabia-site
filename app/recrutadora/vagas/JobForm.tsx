@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   TAG_LABEL,
@@ -12,6 +13,7 @@ import {
   type WorkModel,
 } from "@/lib/recrutadora/api";
 import Icon from "../icons";
+import { BILLING } from "../PortalProvider";
 import { findJobAddress } from "./findJobAddress";
 import JobImport from "./JobImport";
 import type { ParsedJob } from "./parseJobText";
@@ -27,6 +29,13 @@ type Props = {
   defaultCompany?: string;
   submitLabel: string;
   onSubmit: (data: JobInput) => Promise<void>;
+  /**
+   * Vaga Pro: link externo e WhatsApp liberados, em destaque. Na criação vem do perfil (unlimitedJobs);
+   * na edição, da própria vaga (featured), porque vaga grátis continua grátis mesmo depois de assinar.
+   */
+  pro: boolean;
+  /** Mostra a chamada para o BIA Pro (a conta ainda não é Pro nem Fundadora). */
+  upgrade: boolean;
 };
 
 type Values = {
@@ -38,6 +47,8 @@ type Values = {
   salaryRange: string;
   requirements: string;
   benefits: string;
+  applyUrl: string;
+  whatsapp: string;
   status: JobStatus;
 };
 
@@ -63,17 +74,23 @@ const STEPS: { title: string; rules: Partial<Record<keyof Values, Rules>> }[] = 
       workModel: { required: true },
     },
   },
-  { title: "Detalhes", rules: {} },
+  {
+    title: "Detalhes",
+    rules: {
+      applyUrl: { url: true, max: 500 },
+      whatsapp: { pattern: [/^\+?[\d\s().-]{10,20}$/, "Digite o WhatsApp com DDD, como (11) 91234-5678."] },
+    },
+  },
 ];
 
-// A candidatura é só pelo app: contactEmail, whatsapp e applyUrl continuam no back, mas o portal não
-// mostra nem envia esses campos (na edição, ficam como estão).
-const DETAIL_FIELDS = ["location", "latitude", "longitude", "salaryRange", "requirements", "benefits", "affirmativeTags", "status"];
+// O e-mail de contato (contactEmail) continua fora do portal. Link externo (applyUrl) e WhatsApp só na vaga Pro;
+// na vaga grátis a candidatura é pelo app e esses campos ficam bloqueados (e não são enviados).
+const DETAIL_FIELDS = ["location", "latitude", "longitude", "salaryRange", "requirements", "benefits", "applyUrl", "whatsapp", "affirmativeTags", "status"];
 /** Etapa onde fica o campo (para abrir a etapa certa quando a API recusa um campo). */
 const stepOf = (field: string) =>
   DETAIL_FIELDS.includes(field) ? 1 : Math.max(0, STEPS.findIndex((s) => field in s.rules));
 
-export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit }: Props) {
+export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit, pro, upgrade }: Props) {
   const editing = !!initial;
   const fields = useFieldErrors();
   const [step, setStep] = useState(0);
@@ -89,6 +106,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
     salaryRange: initial?.salaryRange ?? "",
     requirements: initial?.requirements ?? "",
     benefits: initial?.benefits ?? "",
+    applyUrl: initial?.applyUrl ?? "",
+    whatsapp: initial?.whatsapp ?? "",
     status: initial?.status ?? "active",
   });
 
@@ -263,6 +282,13 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
       const value = k === "requirements" || k === "benefits" ? listItems(v[k]).join("\n") : t(v[k]);
       if (value || editing) data[k] = value;
     }
+    // Link e WhatsApp só vão na vaga Pro (na vaga grátis a API recusa com PLAN_FEATURE_REQUIRED)
+    if (pro) {
+      for (const k of ["applyUrl", "whatsapp"] as const) {
+        const value = t(v[k]);
+        if (value || editing) data[k] = value;
+      }
+    }
     if (editing && initial?.status !== "archived") data.status = v.status;
 
     setBusy(true);
@@ -287,6 +313,14 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
   return (
     <div className="rp-editor">
       <form className="rp-stack lg" onSubmit={submit} noValidate>
+        {pro && (
+          <p className="rp-notice rp-featured-note">
+            <Icon name="sparkle" size={22} />
+            <span>
+              {editing ? "Esta vaga aparece em destaque e no topo da lista." : "Suas vagas aparecem em destaque e no topo da lista."}
+            </span>
+          </p>
+        )}
         {!editing && <JobImport onApply={applyImport} />}
         <ol className="rp-steps" aria-label="Etapas">
           {STEPS.map((s, i) => (
@@ -448,6 +482,63 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
                 ))}
               </div>
             </fieldset>
+            <fieldset className={`rp-fieldset rp-pro-fields${pro ? "" : " locked"}`}>
+              <legend>
+                Candidatura fora do app{pro ? " (opcional)" : ""}
+              </legend>
+              {!pro && (
+                <p className="rp-pro-lock">
+                  <Icon name="lock" size={18} />
+                  <span>Recurso do BIA Pro. Nas vagas grátis, as candidatas se candidatam pelo app.</span>
+                </p>
+              )}
+              <div className="rp-form-grid two">
+                <Field
+                  label="Link para candidatura"
+                  name="applyUrl"
+                  hint={pro ? "Página de inscrição da empresa. Começa com https://" : undefined}
+                  error={fields.errors.applyUrl}
+                >
+                  <input
+                    className="rp-input"
+                    type="url"
+                    inputMode="url"
+                    placeholder={pro ? "https://" : "Recurso do BIA Pro"}
+                    value={pro ? v.applyUrl : ""}
+                    onChange={set("applyUrl")}
+                    disabled={!pro}
+                  />
+                </Field>
+                <Field label="WhatsApp" name="whatsapp" hint={pro ? "Com DDD." : undefined} error={fields.errors.whatsapp}>
+                  <input
+                    className="rp-input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder={pro ? "(11) 91234-5678" : "Recurso do BIA Pro"}
+                    value={pro ? v.whatsapp : ""}
+                    onChange={set("whatsapp")}
+                    disabled={!pro}
+                  />
+                </Field>
+              </div>
+              {!pro && upgrade && (
+                <div className="rp-pro-cta">
+                  <p>
+                    <strong>Com o BIA Pro:</strong> vagas em destaque, no topo da lista, com link externo e WhatsApp.
+                  </p>
+                  <Link className="rp-btn coral small" href={BILLING}>
+                    Conhecer o BIA Pro
+                  </Link>
+                </div>
+              )}
+              {!pro && !upgrade && editing && (
+                <p className="rp-muted">
+                  Esta vaga foi publicada pela cota grátis do mês. As vagas que você publicar agora já saem em destaque, com
+                  link externo e WhatsApp.
+                </p>
+              )}
+            </fieldset>
             {editing && initial?.status !== "archived" && (
               <fieldset className="rp-fieldset">
                 <legend>Situação da vaga</legend>
@@ -487,13 +578,13 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
         </div>
       </form>
 
-      <JobPreview v={v} tags={tags} />
+      <JobPreview v={v} tags={tags} featured={pro} />
     </div>
   );
 }
 
 /** Como a vaga aparece para as usuárias no app (aproximação do card do app). */
-function JobPreview({ v, tags }: { v: Values; tags: string[] }) {
+function JobPreview({ v, tags, featured }: { v: Values; tags: string[]; featured: boolean }) {
   const company = v.companyName.trim() || "Sua empresa";
   return (
     <aside className="rp-preview-wrap" aria-label="Prévia da vaga no app">
@@ -506,6 +597,11 @@ function JobPreview({ v, tags }: { v: Values; tags: string[] }) {
             <img src="/logo.svg" alt="" width={22} height={22} style={{ borderRadius: 6 }} /> Vagas
           </div>
           <div className="rp-app-card">
+            {featured && (
+              <span className="rp-badge featured" style={{ justifySelf: "start" }}>
+                <Icon name="sparkle" size={14} /> Destaque
+              </span>
+            )}
             <div className="rp-row" style={{ flexWrap: "nowrap" }}>
               <span className="rp-app-logo">{company.charAt(0).toUpperCase()}</span>
               <div style={{ minWidth: 0 }}>

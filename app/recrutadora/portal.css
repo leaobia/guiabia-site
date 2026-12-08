@@ -373,3 +373,15 @@ textarea.rp-input { resize:vertical; min-height:120px; }
 .rp-faq details[open] summary { margin-bottom:8px; }
 .rp-faq p { color:var(--rp-muted); }
 @media (max-width:600px) { .rp-founder-strip-date { display:none; } }
+
+/* ===== Vaga Pro: destaque, link externo e WhatsApp ===== */
+.rp-badge.featured { background:var(--gold-soft); color:var(--gold-deep); }
+.rp-badge.featured::before { display:none; }
+.rp-featured-note { background:var(--gold-soft); color:var(--gold-deep); }
+.rp-pro-fields { gap:12px; padding:16px; border:1px dashed var(--rp-line); border-radius:18px; }
+.rp-pro-fields legend { display:inline-flex; align-items:center; gap:6px; padding:0 6px; }
+.rp-pro-fields.locked .rp-input:disabled { background:#f4f0f8; color:var(--rp-muted); cursor:not-allowed; }
+.rp-pro-lock { display:flex; align-items:flex-start; gap:8px; color:var(--rp-muted); font-weight:600; }
+.rp-pro-lock svg { flex:none; margin-top:2px; }
+.rp-pro-cta { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:14px 16px; border-radius:16px; background:var(--deep); color:#fff; }
+.rp-pro-cta p { flex:1 1 240px; margin:0; }

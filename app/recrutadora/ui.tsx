@@ -151,11 +151,8 @@ export function AccessBlock({ profile }: { profile: RecruiterProfile | null }) {
   );
 }
 
-/**
- * Aviso de vagas grátis esgotadas (ou pausadas) com a chamada para o BIA Pro.
- * `message` é a mensagem da API quando a publicação foi recusada (FREE_JOBS_LIMIT_REACHED).
- */
-export function QuotaBlock({ profile, message }: { profile: RecruiterProfile | null; message?: string | null }) {
+/** Aviso de vagas grátis esgotadas (ou pausadas) com a chamada para o BIA Pro. */
+export function QuotaBlock({ profile }: { profile: RecruiterProfile | null }) {
   if (!profile || !canManage(profile) || profile.canPostJobs || profile.unlimitedJobs || !profile.freeJobs) return null;
   const { limit, resetsAt } = profile.freeJobs;
   const paused = limit <= 0;
@@ -166,10 +163,10 @@ export function QuotaBlock({ profile, message }: { profile: RecruiterProfile | n
       <span className="rp-stack" style={{ gap: 4, flex: "1 1 260px" }}>
         <strong>{paused ? "A publicação de vagas grátis está pausada" : "Você usou suas vagas grátis deste mês"}</strong>
         <span>
-          {message ? `${message} ` : ""}
-          {!paused && renew ? `As vagas grátis renovam em ${renew}.` : ""}
-          {message ? "" : " Com o BIA Pro, você publica vagas sem limite."}
+          {!paused && renew ? `As vagas grátis renovam em ${renew}. ` : ""}
+          Com o BIA Pro, você publica vagas sem limite.
         </span>
+        <span>Vagas em destaque, no topo da lista, com link externo e WhatsApp.</span>
       </span>
       <Link className="rp-btn coral small" href={BILLING}>
         Publicar sem limite com o BIA Pro
