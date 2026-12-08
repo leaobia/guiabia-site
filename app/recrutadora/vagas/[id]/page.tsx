@@ -33,7 +33,7 @@ const initials = (name: string) =>
 
 export default function Candidatas() {
   const { id } = useParams<{ id: string }>();
-  const { ready, profile } = usePortal("recruiter");
+  const { ready, profile, reload } = usePortal("recruiter");
   const allowed = canManage(profile);
   const [job, setJob] = useState<Job | null>(null);
   const [apps, setApps] = useState<Application[] | null>(null);
@@ -97,6 +97,8 @@ export default function Candidatas() {
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      // Encerrar libera o destaque: atualiza o contador
+      await reload().catch(() => {});
       setToggling(false);
     }
   };

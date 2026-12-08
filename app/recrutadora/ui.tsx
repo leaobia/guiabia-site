@@ -183,7 +183,7 @@ export function QuotaBlock({ profile }: { profile: RecruiterProfile | null }) {
           {!paused && renew ? `As vagas grátis renovam em ${renew}. ` : ""}
           Com o BIA Pro, você publica vagas sem limite.
         </span>
-        <span>Vagas em destaque, no topo da lista, com link externo e WhatsApp.</span>
+        <span>E ainda: link externo, WhatsApp e destaque de vagas no topo da lista.</span>
       </span>
       <Link className="rp-btn coral small" href={BILLING}>
         Publicar sem limite com o BIA Pro

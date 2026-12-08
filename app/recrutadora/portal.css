@@ -390,3 +390,8 @@ textarea.rp-input { resize:vertical; min-height:120px; }
 .rp-offer-price p { margin:0; display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; color:var(--glow); font-weight:600; }
 .rp-offer-price strong { color:#fff; font-size:2.2rem; line-height:1; letter-spacing:-.02em; }
 .rp-offer-price small { color:var(--glow); font-size:.9rem; }
+.rp-btn.gold { background:var(--gold-soft); color:var(--gold-deep); border-color:var(--gold-soft); }
+.rp-btn.gold:hover { background:#f6e3b4; }
+.rp-btn.rp-feat-btn:disabled { cursor:not-allowed; }
+.rp-feat-count::before { display:none; }
+.rp-pro-cta p svg { vertical-align:-2px; }

@@ -30,9 +30,9 @@ type Props = {
   submitLabel: string;
   onSubmit: (data: JobInput) => Promise<void>;
   /**
-   * Vaga Pro: link externo e WhatsApp liberados, em destaque. Na criação vem do perfil (proJobPerks, só
-   * assinante BIA Pro; a Fundadora não tem); na edição, da própria vaga (featured), porque a vaga mantém o
-   * tipo com que foi publicada.
+   * Vaga Pro: link externo e WhatsApp liberados. Na criação vem do perfil (proJobPerks, só assinante BIA Pro;
+   * a Fundadora não tem); na edição, da própria vaga (proJob), porque a vaga mantém o tipo com que foi
+   * publicada. O destaque é outra coisa: a recrutadora escolhe em "Suas vagas".
    */
   pro: boolean;
   /** Mostra a chamada para o BIA Pro (a conta não é assinante BIA Pro). */
@@ -314,11 +314,13 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
   return (
     <div className="rp-editor">
       <form className="rp-stack lg" onSubmit={submit} noValidate>
-        {pro && (
+        {pro && (editing ? initial?.featured : true) && (
           <p className="rp-notice rp-featured-note">
             <Icon name="sparkle" size={22} />
             <span>
-              {editing ? "Esta vaga aparece em destaque e no topo da lista." : "Suas vagas aparecem em destaque e no topo da lista."}
+              {editing
+                ? "Esta vaga está em destaque, no topo da lista."
+                : "Vaga Pro: depois de publicar, você escolhe em Suas vagas quais ficam em destaque, no topo da lista."}
             </span>
           </p>
         )}
@@ -526,8 +528,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               {!pro && upgrade && (
                 <div className="rp-pro-cta">
                   <p>
-                    <strong>Com o BIA Pro:</strong> vagas em destaque, no topo da lista, com link externo, WhatsApp e
-                    perguntas eliminatórias.
+                    <strong>Com o BIA Pro:</strong> link externo, WhatsApp, perguntas eliminatórias e destaque de vagas no
+                    topo da lista.
                   </p>
                   <Link className="rp-btn coral small" href={BILLING}>
                     Conhecer o BIA Pro
@@ -536,8 +538,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               )}
               {!pro && !upgrade && editing && (
                 <p className="rp-muted">
-                  Esta vaga foi publicada sem as vantagens do BIA Pro. As vagas que você publicar agora já saem em destaque,
-                  com link externo e WhatsApp.
+                  Esta vaga foi publicada sem as vantagens do BIA Pro. As vagas que você publicar agora já saem com link
+                  externo e WhatsApp, e podem ser destacadas.
                 </p>
               )}
             </fieldset>
@@ -580,7 +582,7 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
         </div>
       </form>
 
-      <JobPreview v={v} tags={tags} featured={pro} />
+      <JobPreview v={v} tags={tags} featured={!!initial?.featured} />
     </div>
   );
 }

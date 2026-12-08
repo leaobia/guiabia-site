@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import { api, courtesyUntil, formatDate, formatDayMonthBr, JOB_STATUS_LABEL, WORK_MODEL_LABEL, type Job, type WorkModel } from "@/lib/recrutadora/api";
 import Icon, { type IconName } from "../icons";
 import { FounderCardEntry, FounderCardInvite, FounderGroupEntry } from "../carteirinha/Invite";
-import { usePortal, VERIFY } from "../PortalProvider";
+import { BILLING, usePortal, VERIFY } from "../PortalProvider";
 import { AccessBlock, canManage, canPost, ErrorMessage, Loading, PortalShell, ProPerksCta, QuotaBlock } from "../ui";
 
 const NEW_JOB = "/recrutadora/vagas/nova";
@@ -24,11 +24,14 @@ function Stat({ icon, tone, value, label }: { icon: IconName; tone?: string; val
 }
 
 export default function Vagas() {
-  const { ready, user, profile } = usePortal("recruiter");
+  const { ready, user, profile, reload } = usePortal("recruiter");
   const [jobs, setJobs] = useState<Job[] | null>(null);
   // Candidaturas com status "submitted" (novas) por vaga; a lista de vagas só traz o total
   const [newByJob, setNewByJob] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Destaque: vaga sendo alterada agora e erro mostrado junto da lista
+  const [featuring, setFeaturing] = useState<string | null>(null);
+  const [featureError, setFeatureError] = useState<string | null>(null);
   const allowed = canManage(profile);
   const posting = canPost(profile);
 
@@ -50,6 +53,27 @@ export default function Vagas() {
   }, [ready, allowed]);
 
   if (!ready) return <Loading />;
+
+  const perks = !!profile?.proJobPerks;
+  const featuredJobs = profile?.featuredJobs;
+  const noFeatureLeft = perks && !!featuredJobs && featuredJobs.remaining <= 0;
+  const hasActive = !!jobs?.some((j) => j.status === "active");
+  const FEATURE_HINT = "Tire o destaque de uma vaga para destacar outra";
+
+  // Destacar ou tirar o destaque; o perfil é recarregado sempre (contador de destaques)
+  const toggleFeatured = async (job: Job) => {
+    setFeaturing(job.id);
+    setFeatureError(null);
+    try {
+      const updated = await api.setFeatured(job.id, !job.featured);
+      setJobs((list) => list?.map((j) => (j.id === job.id ? updated : j)) ?? list);
+    } catch (err) {
+      setFeatureError((err as Error).message);
+    } finally {
+      await reload().catch(() => {});
+      setFeaturing(null);
+    }
+  };
 
   const company = profile?.companyName || jobs?.[0]?.companyName;
   const active = jobs?.filter((j) => j.status === "active").length ?? 0;
@@ -148,7 +172,36 @@ export default function Vagas() {
 
         {!!jobs?.length && (
           <section className="rp-stack">
-            <h2>Suas vagas</h2>
+            <div className="rp-between">
+              <h2>Suas vagas</h2>
+              {perks && featuredJobs && (
+                <span className="rp-badge featured rp-feat-count" role="status">
+                  ⭐ {featuredJobs.used} de {featuredJobs.limit} destaques usados
+                </span>
+              )}
+            </div>
+            {noFeatureLeft && hasActive && (
+              <p className="rp-muted" id="dica-destaque">
+                {FEATURE_HINT}.
+              </p>
+            )}
+            {!perks && !profile?.unlimitedJobs && hasActive && (
+              <div className="rp-pro-cta">
+                <p>
+                  <Icon name="lock" size={16} />{" "}
+                  <strong>
+                    {featuredJobs && featuredJobs.limit > 0
+                      ? `Destaque até ${featuredJobs.limit} ${featuredJobs.limit === 1 ? "vaga" : "vagas"} no topo da lista`
+                      : "Destaque vagas no topo da lista"}
+                  </strong>{" "}
+                  com o BIA Pro.
+                </p>
+                <Link className="rp-btn coral small" href={BILLING}>
+                  Conhecer o BIA Pro
+                </Link>
+              </div>
+            )}
+            <ErrorMessage error={featureError} />
             <div className="rp-grid two">
               {jobs.map((job) => {
                 const fresh = newByJob?.[job.id] ?? 0;
@@ -189,6 +242,23 @@ export default function Vagas() {
                       <Link className="rp-btn small secondary" href={`${detail}/editar`}>
                         <Icon name="edit" size={16} /> Editar
                       </Link>
+                      {job.status === "active" &&
+                        (!perks ? (
+                          <Link className="rp-btn small secondary rp-feat-btn" href={BILLING} title="Recurso do BIA Pro">
+                            <Icon name="lock" size={16} /> Destacar
+                          </Link>
+                        ) : job.proJob ? (
+                          <button
+                            type="button"
+                            className={`rp-btn small rp-feat-btn${job.featured ? " secondary" : " gold"}`}
+                            onClick={() => toggleFeatured(job)}
+                            disabled={featuring === job.id || (!job.featured && noFeatureLeft)}
+                            title={!job.featured && noFeatureLeft ? FEATURE_HINT : undefined}
+                            aria-describedby={!job.featured && noFeatureLeft ? "dica-destaque" : undefined}
+                          >
+                            {featuring === job.id ? "Salvando…" : job.featured ? "Tirar destaque" : "⭐ Destacar"}
+                          </button>
+                        ) : null)}
                     </div>
                   </article>
                 );

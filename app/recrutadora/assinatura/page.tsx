@@ -30,7 +30,8 @@ const POLL_MAX = 24; // ~2 minutos esperando a primeira cobrança ser aprovada
 const TIER_LABEL: Record<PlanTier, string> = { monthly: "Mensal", annual: "Anual" };
 const BENEFITS = [
   "Vagas ilimitadas como recrutadora",
-  "Vagas em destaque, no topo da lista, com link externo, WhatsApp e perguntas eliminatórias",
+  "Link externo, WhatsApp e perguntas eliminatórias nas vagas",
+  "Destaque das vagas que você escolher, no topo da lista",
   "Candidatas e currículos organizados por vaga",
   "Renovação automática; cancele quando quiser",
 ];

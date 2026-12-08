@@ -60,7 +60,7 @@ const FREE_PLAN = [
 
 const PRO_PLAN = [
   "Vagas sem limite, todo mês",
-  "Vagas em destaque, no topo da lista",
+  "Destaque de vagas no topo da lista",
   "Link externo e WhatsApp na vaga",
   "Tudo o que o plano grátis tem",
   "Cancele quando quiser",

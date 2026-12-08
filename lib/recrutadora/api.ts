@@ -35,6 +35,8 @@ export type RecruiterProfile = {
    */
   proJobPerks: boolean;
   freeJobs: FreeJobs;
+  /** Destaques em uso: a recrutadora BIA Pro escolhe até `limit` vagas ativas (o limite vem do back e pode mudar). */
+  featuredJobs: { limit: number; used: number; remaining: number };
   /** Cortesia de vagas (ex.: Recrutadora Fundadora). */
   complimentary?: boolean;
   /** Fim da cortesia (null = vitalícia). */
@@ -69,7 +71,9 @@ export type Job = {
   status: JobStatus;
   viewsCount: number;
   applicationsCount: number;
-  /** Vaga Pro (publicada com BIA Pro ou como Fundadora): destaque, topo da lista, link externo e WhatsApp. */
+  /** Publicada como Pro (assinante BIA Pro): link externo, WhatsApp, perguntas eliminatórias e pode ser destacada. */
+  proJob: boolean;
+  /** Destacada pela recrutadora (vaga Pro ativa): selo "Destaque" e topo da lista. */
   featured: boolean;
   createdAt: string;
   updatedAt: string;
@@ -310,6 +314,8 @@ export const api = {
   updateJob: (id: string, data: Partial<JobInput>) =>
     request<{ data: Job }>(`/recruiter/jobs/${encodeURIComponent(id)}`, "PATCH", data).then((r) => r.data),
   archiveJob: (id: string) => request(`/recruiter/jobs/${encodeURIComponent(id)}`, "DELETE"),
+  setFeatured: (id: string, featured: boolean) =>
+    request<{ data: Job }>(`/recruiter/jobs/${encodeURIComponent(id)}/featured`, "PUT", { featured }).then((r) => r.data),
 
   applications: (jobId: string) =>
     request<{ data: Application[] }>(`/recruiter/jobs/${encodeURIComponent(jobId)}/applications`).then(

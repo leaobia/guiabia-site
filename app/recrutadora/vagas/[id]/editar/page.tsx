@@ -32,6 +32,8 @@ export default function EditarVaga() {
   const save = async (data: JobInput) => {
     try {
       await api.updateJob(id, data);
+      // Encerrar pela edição libera o destaque: atualiza o contador
+      await reload().catch(() => {});
       router.push(detail);
     } catch (err) {
       if (!(await handleAccessError(err, router.push, reload))) throw err;
@@ -78,7 +80,7 @@ export default function EditarVaga() {
               initial={job}
               submitLabel="Salvar alterações"
               onSubmit={save}
-              pro={!!job.featured}
+              pro={!!job.proJob}
               upgrade={!profile?.proJobPerks}
             />
             <section className="rp-card rp-stack" style={{ maxWidth: 720 }}>
