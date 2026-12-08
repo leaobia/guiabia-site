@@ -79,8 +79,8 @@ export default function Ativar() {
             <span>
               {founder ? (
                 <>
-                  Como Recrutadora Fundadora, você ganha <strong>12 meses de vagas ilimitadas</strong>, liberados em até
-                  48h. Ao ativar, você já pode publicar vagas e receber candidaturas.
+                  Como Recrutadora Fundadora, você ganha <strong>12 meses de vagas ilimitadas</strong>, liberados na
+                  hora. Ao ativar, você já pode publicar vagas e receber candidaturas.
                 </>
               ) : (
                 <>
