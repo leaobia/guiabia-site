@@ -126,10 +126,11 @@ export function quotaText(profile: RecruiterProfile | null) {
   if (!profile?.freeJobs && !profile?.unlimitedJobs) return null;
   if (profile.unlimitedJobs) {
     const courtesy = courtesyUntil(profile);
-    if (!profile.complimentary) return "Vagas ilimitadas com o BIA Pro";
+    if (profile.proJobPerks) return "Vagas ilimitadas com o BIA Pro";
+    if (!profile.complimentary) return "Vagas ilimitadas";
     return profile.complimentaryExpiresAt
-      ? `Vagas ilimitadas como Recrutadora Fundadora · cortesia ${courtesy}`
-      : "Vagas ilimitadas como Recrutadora Fundadora";
+      ? `Vagas ilimitadas (Recrutadora Fundadora) · cortesia ${courtesy}`
+      : "Vagas ilimitadas (Recrutadora Fundadora)";
   }
   const { limit, used, resetsAt } = profile.freeJobs;
   if (limit <= 0) return "A publicação de vagas grátis está pausada";
@@ -147,6 +148,22 @@ export function AccessBlock({ profile }: { profile: RecruiterProfile | null }) {
         achar que foi um engano, fale com a equipe BIA em{" "}
         <a href="mailto:bia.comunidade.feminina@gmail.com">bia.comunidade.feminina@gmail.com</a>.
       </span>
+    </div>
+  );
+}
+
+/** Vagas ilimitadas sem as vantagens de vaga Pro (ex.: Recrutadora Fundadora): chamada para o BIA Pro. */
+export function ProPerksCta({ profile }: { profile: RecruiterProfile | null }) {
+  if (!profile || !canManage(profile) || !profile.unlimitedJobs || profile.proJobPerks) return null;
+  return (
+    <div className="rp-pro-cta">
+      <p>
+        <strong>{profile.complimentary ? "Vagas ilimitadas (Recrutadora Fundadora)." : "Vagas ilimitadas."}</strong> Assine o
+        BIA Pro para ter destaque, link externo e perguntas eliminatórias.
+      </p>
+      <Link className="rp-btn coral small" href={BILLING}>
+        Conhecer o BIA Pro
+      </Link>
     </div>
   );
 }

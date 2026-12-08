@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { api, ApiError, loadCompanyName, type JobInput } from "@/lib/recrutadora/api";
 import Icon from "../../icons";
 import { HOME, usePortal, VERIFY } from "../../PortalProvider";
-import { AccessBlock, canManage, canPost, Loading, PortalShell, QuotaBlock, quotaText } from "../../ui";
+import { AccessBlock, canManage, canPost, Loading, PortalShell, ProPerksCta, QuotaBlock, quotaText } from "../../ui";
 import JobForm from "../JobForm";
 import { handleAccessError } from "../errors";
 
@@ -83,12 +83,13 @@ export default function NovaVaga() {
                 </p>
               )
             )}
+            <ProPerksCta profile={profile} />
             <JobForm
               submitLabel="Publicar vaga"
               defaultCompany={company}
               onSubmit={create}
-              pro={!!profile?.unlimitedJobs}
-              upgrade={!profile?.unlimitedJobs}
+              pro={!!profile?.proJobPerks}
+              upgrade={!profile?.proJobPerks}
             />
           </>
         )}

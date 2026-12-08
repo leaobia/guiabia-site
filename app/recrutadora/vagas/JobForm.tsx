@@ -30,11 +30,12 @@ type Props = {
   submitLabel: string;
   onSubmit: (data: JobInput) => Promise<void>;
   /**
-   * Vaga Pro: link externo e WhatsApp liberados, em destaque. Na criação vem do perfil (unlimitedJobs);
-   * na edição, da própria vaga (featured), porque vaga grátis continua grátis mesmo depois de assinar.
+   * Vaga Pro: link externo e WhatsApp liberados, em destaque. Na criação vem do perfil (proJobPerks, só
+   * assinante BIA Pro; a Fundadora não tem); na edição, da própria vaga (featured), porque a vaga mantém o
+   * tipo com que foi publicada.
    */
   pro: boolean;
-  /** Mostra a chamada para o BIA Pro (a conta ainda não é Pro nem Fundadora). */
+  /** Mostra a chamada para o BIA Pro (a conta não é assinante BIA Pro). */
   upgrade: boolean;
 };
 
@@ -525,7 +526,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               {!pro && upgrade && (
                 <div className="rp-pro-cta">
                   <p>
-                    <strong>Com o BIA Pro:</strong> vagas em destaque, no topo da lista, com link externo e WhatsApp.
+                    <strong>Com o BIA Pro:</strong> vagas em destaque, no topo da lista, com link externo, WhatsApp e
+                    perguntas eliminatórias.
                   </p>
                   <Link className="rp-btn coral small" href={BILLING}>
                     Conhecer o BIA Pro
@@ -534,8 +536,8 @@ export default function JobForm({ initial, defaultCompany, submitLabel, onSubmit
               )}
               {!pro && !upgrade && editing && (
                 <p className="rp-muted">
-                  Esta vaga foi publicada pela cota grátis do mês. As vagas que você publicar agora já saem em destaque, com
-                  link externo e WhatsApp.
+                  Esta vaga foi publicada sem as vantagens do BIA Pro. As vagas que você publicar agora já saem em destaque,
+                  com link externo e WhatsApp.
                 </p>
               )}
             </fieldset>

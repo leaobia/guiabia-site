@@ -79,7 +79,7 @@ export default function EditarVaga() {
               submitLabel="Salvar alterações"
               onSubmit={save}
               pro={!!job.featured}
-              upgrade={!profile?.unlimitedJobs}
+              upgrade={!profile?.proJobPerks}
             />
             <section className="rp-card rp-stack" style={{ maxWidth: 720 }}>
               <h2>Arquivar vaga</h2>

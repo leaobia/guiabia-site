@@ -7,7 +7,7 @@ import { api, courtesyUntil, formatDate, formatDayMonthBr, JOB_STATUS_LABEL, WOR
 import Icon, { type IconName } from "../icons";
 import { FounderCardEntry, FounderCardInvite, FounderGroupEntry } from "../carteirinha/Invite";
 import { usePortal, VERIFY } from "../PortalProvider";
-import { AccessBlock, canManage, canPost, ErrorMessage, Loading, PortalShell, QuotaBlock } from "../ui";
+import { AccessBlock, canManage, canPost, ErrorMessage, Loading, PortalShell, ProPerksCta, QuotaBlock } from "../ui";
 
 const NEW_JOB = "/recrutadora/vagas/nova";
 const WORK_ICON: Record<WorkModel, IconName> = { remote: "laptop", hybrid: "home", presential: "building" };
@@ -86,6 +86,7 @@ export default function Vagas() {
         <FounderCardEntry user={user} />
         <AccessBlock profile={profile} />
         <QuotaBlock profile={profile} />
+        <ProPerksCta profile={profile} />
         {user && !user.emailVerified && (
           <p className="rp-notice">
             <Icon name="mail" size={22} />
@@ -106,7 +107,13 @@ export default function Vagas() {
                 icon="sparkle"
                 tone="ok small"
                 value="Vagas ilimitadas"
-                label={profile.complimentary ? `Recrutadora Fundadora · cortesia ${courtesy}` : "com o BIA Pro"}
+                label={
+                  profile.proJobPerks
+                    ? "com o BIA Pro"
+                    : profile.complimentary
+                      ? `Recrutadora Fundadora · cortesia ${courtesy}`
+                      : "sem limite no mês"
+                }
               />
             ) : free && free.limit <= 0 ? (
               <Stat icon="clock" tone="gold small" value="Pausada" label="a publicação de vagas grátis" />

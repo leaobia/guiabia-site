@@ -29,6 +29,11 @@ export type RecruiterProfile = {
   canPostJobs: boolean;
   /** Publica sem limite (BIA Pro ou Recrutadora Fundadora). */
   unlimitedJobs: boolean;
+  /**
+   * Vantagens de vaga Pro (destaque, link externo, WhatsApp e perguntas eliminatórias): só assinante BIA Pro.
+   * A Recrutadora Fundadora tem vagas ilimitadas, mas sem essas vantagens.
+   */
+  proJobPerks: boolean;
   freeJobs: FreeJobs;
   /** Cortesia de vagas (ex.: Recrutadora Fundadora). */
   complimentary?: boolean;
