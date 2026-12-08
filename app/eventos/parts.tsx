@@ -29,10 +29,23 @@ const Petals = ({ className }: { className: string }) => (
  */
 export function EventArt({ url, startsAt, size = "card" }: ArtProps) {
   if (url) {
+    const loading = size === "big" ? "eager" : "lazy";
+    // Miniatura: recorte quadrado. Nos demais, a arte aparece inteira (sem cortar texto nem rostos),
+    // e a sobra é preenchida com a própria arte desfocada, seja qual for o formato do banner.
+    if (size === "thumb") {
+      return (
+        <div className="ev-art thumb">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="" loading={loading} />
+        </div>
+      );
+    }
     return (
-      <div className={`ev-art ${size}`}>
+      <div className={`ev-art ${size} banner`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="" loading={size === "big" ? "eager" : "lazy"} />
+        <img className="ev-art-blur" src={url} alt="" aria-hidden="true" loading={loading} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="ev-art-img" src={url} alt="" loading={loading} />
       </div>
     );
   }

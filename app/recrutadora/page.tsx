@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api, formatCents, type WebPlan } from "@/lib/recrutadora/api";
 import Avatar from "@/components/Avatar";
 import Footer from "@/components/Footer";
 import FounderBanner, { FOUNDER_FREE, FounderStrip, useFounderActive } from "./FounderBanner";
 import Icon, { type IconName } from "./icons";
-import { LOGIN, nextStep, usePortal } from "./PortalProvider";
+import { BILLING, LOGIN, nextStep, usePortal } from "./PortalProvider";
 import { Brand } from "./ui";
 
 const SIGNUP = "/recrutadora/cadastro";
@@ -57,11 +59,39 @@ const FREE_PLAN = [
 ];
 
 const PRO_PLAN = [
-  "Vagas sem limite",
+  "Vagas sem limite, todo mês",
+  "Vagas em destaque, no topo da lista",
+  "Link externo e WhatsApp na vaga",
   "Tudo o que o plano grátis tem",
-  "Assinatura pelo site ou pelo app",
   "Cancele quando quiser",
 ];
+
+/** Preço do BIA Pro vindo da API (nunca fixo no site): mensal e anual, com o anual em valor por mês. */
+function ProPrice({ plans }: { plans: WebPlan[] | null }) {
+  const monthly = plans?.find((p) => p.tier === "monthly");
+  const annual = plans?.find((p) => p.tier === "annual");
+  if (!monthly && !annual) return null;
+  const perMonth = annual && annual.frequencyMonths > 0 ? Math.round(annual.priceCents / annual.frequencyMonths) : null;
+  return (
+    <div className="rp-offer-price">
+      {perMonth && monthly && perMonth < monthly.priceCents ? (
+        <>
+          <p>
+            <span>a partir de</span> <strong>{formatCents(perMonth)}</strong>
+            <span>/mês</span>
+          </p>
+          <small>
+            no plano anual ({annual!.priceFormatted}). No mensal, {monthly.priceFormatted}.
+          </small>
+        </>
+      ) : (
+        <p>
+          <strong>{(monthly ?? annual)!.priceFormatted}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
 
 const FAQ: { q: string; a: string }[] = [
   {
@@ -106,6 +136,12 @@ export default function Apresentacao() {
   const ctaLabel = loggedIn ? "Ir para o portal" : "Começar";
   const ctaLong = loggedIn ? "Ir para o portal" : "Criar conta grátis";
   const founder = useFounderActive();
+  const [plans, setPlans] = useState<WebPlan[] | null>(null);
+  useEffect(() => {
+    api.webPlans().then(setPlans, () => {});
+  }, []);
+  // Quem já é recrutadora vai direto para a assinatura; as demais criam a conta antes
+  const proHref = loggedIn && profile?.isRecruiter ? BILLING : cta;
   const benefits = founder
     ? BENEFITS.map((b) =>
         b.title === "Vagas grátis todo mês"
@@ -219,9 +255,17 @@ export default function Apresentacao() {
               </article>
               <article className="rp-card rp-offer pro">
                 <span className="rp-pill">BIA Pro</span>
-                <h3>Para quem contrata sempre</h3>
+                <h3>Para quem contrata sempre e quer ser vista primeiro</h3>
+                <ProPrice plans={plans} />
                 <Checklist items={PRO_PLAN} />
-                <p className="rp-offer-note">Assine quando quiser, direto no portal, depois de criar a conta.</p>
+                <Link className="rp-btn light" href={proHref}>
+                  Quero o BIA Pro <Icon name="arrowRight" size={18} />
+                </Link>
+                <p className="rp-offer-note">
+                  {loggedIn && profile?.isRecruiter
+                    ? "Assine pelo portal, com cartão de crédito. A renovação é automática e você cancela quando quiser."
+                    : "Crie sua conta e assine em seguida, pelo portal. A renovação é automática e você cancela quando quiser."}
+                </p>
               </article>
             </div>
           </div>

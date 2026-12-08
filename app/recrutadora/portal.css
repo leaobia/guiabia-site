@@ -385,3 +385,8 @@ textarea.rp-input { resize:vertical; min-height:120px; }
 .rp-pro-lock svg { flex:none; margin-top:2px; }
 .rp-pro-cta { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:14px 16px; border-radius:16px; background:var(--deep); color:#fff; }
 .rp-pro-cta p { flex:1 1 240px; margin:0; }
+.rp-offer.pro > .rp-btn { justify-self:start; }
+.rp-offer-price { display:grid; gap:4px; }
+.rp-offer-price p { margin:0; display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; color:var(--glow); font-weight:600; }
+.rp-offer-price strong { color:#fff; font-size:2.2rem; line-height:1; letter-spacing:-.02em; }
+.rp-offer-price small { color:var(--glow); font-size:.9rem; }
