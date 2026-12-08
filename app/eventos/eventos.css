@@ -222,5 +222,11 @@
   .ev-reg-cancel { justify-items:start; text-align:left; }
 }
 
+/* mentora */
+.ev-mentor { display:flex; align-items:center; gap:6px; color:var(--rp-muted); font-size:.92rem; }
+.ev-mentor svg { flex:none; color:var(--violet); }
+.ev-mentor strong { color:var(--rp-text); font-weight:700; }
+.ev-mentor.big { font-size:1.02rem; }
+
 /* entrar, cadastro, confirmar e-mail */
 .ev-auth { max-width:460px; margin:0 auto; padding:24px 20px; }

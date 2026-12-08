@@ -105,6 +105,14 @@ export const ProSeal = ({ event }: { event: PublicEvent }) =>
     </p>
   ) : null;
 
+/** "com Fulana", só quando a mentora vem preenchida. */
+export const Mentor = ({ name, className = "ev-mentor" }: { name?: string | null; className?: string }) =>
+  name?.trim() ? (
+    <p className={className}>
+      <Icon name="users" size={16} /> com <strong>{name.trim()}</strong>
+    </p>
+  ) : null;
+
 /** Formato com ícone: "Online" ou "Presencial · local". */
 export const FormatLine = ({ format, location }: { format: EventFormat; location: string | null }) => (
   <p className="ev-card-format">
@@ -125,6 +133,7 @@ export function EventCard({ event, wide = false }: { event: PublicEvent; wide?: 
       <div className="ev-card-body">
         <Eyebrow startsAt={event.startsAt} bannerUrl={event.bannerUrl} />
         <h2>{event.title}</h2>
+        <Mentor name={event.mentorName} />
         {wide && (
           <p className="ev-card-date">
             <Icon name="calendar" size={16} />

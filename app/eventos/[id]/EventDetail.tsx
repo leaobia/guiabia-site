@@ -17,7 +17,7 @@ import {
 import Icon from "../../recrutadora/icons";
 import { Loading } from "../../recrutadora/ui";
 import { EVENTS, MY_EVENTS, paymentPath, useAccount } from "../AccountProvider";
-import { EventArt, EventFacts, Eyebrow, Price, ProSeal, Seats } from "../parts";
+import { EventArt, EventFacts, Eyebrow, Mentor, Price, ProSeal, Seats } from "../parts";
 
 export default function EventDetail({ id }: { id: string }) {
   const { status } = useAccount("public");
@@ -135,6 +135,7 @@ export default function EventDetail({ id }: { id: string }) {
         <div className="ev-detail-main">
           <Eyebrow startsAt={event.startsAt} bannerUrl={event.bannerUrl} />
           <h1>{event.title}</h1>
+          <Mentor name={event.mentorName} className="ev-mentor big" />
           <EventFacts startsAt={event.startsAt} format={event.format} location={event.location} />
           <section className="ev-about">
             <h2>Sobre o evento</h2>

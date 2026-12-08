@@ -19,7 +19,7 @@ import { useConfirm } from "../../recrutadora/ConfirmDialog";
 import Icon from "../../recrutadora/icons";
 import { ErrorMessage, Loading, Success } from "../../recrutadora/ui";
 import { EVENTS, paymentPath, useAccount } from "../AccountProvider";
-import { AddToCalendar, EventArt, EventFacts, Eyebrow } from "../parts";
+import { AddToCalendar, EventArt, EventFacts, Eyebrow, Mentor } from "../parts";
 
 const upcoming = (r: Registration, now = Date.now()) => !!r.event && Date.parse(r.event.startsAt) > now;
 // Ativas e futuras primeiro (pela data do evento); depois o histórico, do mais recente para o mais antigo
@@ -223,6 +223,7 @@ function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: nu
       <div className="ev-reg-body">
         {e && <Eyebrow startsAt={e.startsAt} bannerUrl={e.bannerUrl} />}
         <h3>{e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}</h3>
+        <Mentor name={e?.mentorName} />
         {e && <EventFacts startsAt={e.startsAt} format={e.format} location={e.location} />}
         {r.kind === "pro" && <span className="rp-badge">Vaga BIA Pro</span>}
         {e?.status === "cancelled" && <p className="rp-alert">Este evento foi cancelado pela organização.</p>}
@@ -276,6 +277,7 @@ function PastCard({ r }: { r: Registration }) {
       {e && <EventArt url={e.bannerUrl} startsAt={e.startsAt} format={e.format} size="thumb" />}
       <div className="ev-past-body">
         <h3>{e ? <Link href={`/eventos/${encodeURIComponent(e.id)}`}>{e.title}</Link> : "Evento"}</h3>
+        <Mentor name={e?.mentorName} />
         {e && <p className="rp-muted ev-small">{formatShortDate(e.startsAt)} (horário de Brasília)</p>}
         <span className="rp-badge closed">{r.status === "confirmed" ? "Realizado" : STATUS_LABEL[r.status] ?? r.status}</span>
         {r.refundStatus && <p className={`ev-small ${r.refundStatus === "failed" ? "ev-bad" : "ev-good"}`}>{REFUND_LABEL[r.refundStatus]}</p>}

@@ -15,6 +15,8 @@ export type PublicEvent = {
   location: string | null;
   startsAt: string;
   endsAt: string | null;
+  /** Nome da mentora (pode vir vazio). */
+  mentorName?: string | null;
   priceCents: number;
   priceFormatted: string;
   totalSeats: number;
@@ -60,6 +62,7 @@ export type Registration = {
     location: string | null;
     startsAt: string;
     endsAt: string | null;
+    mentorName?: string | null;
     status: string;
   } | null;
   createdAt: string;
