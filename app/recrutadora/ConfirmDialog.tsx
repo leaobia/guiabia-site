@@ -10,6 +10,8 @@ type Options = {
   cancelLabel?: string;
   /** Ação que apaga ou encerra algo: botão de confirmar em vermelho. */
   danger?: boolean;
+  /** Ação definitiva: só libera o botão de confirmar depois de marcar esta caixa. */
+  acknowledge?: string;
 };
 
 /**
@@ -21,6 +23,7 @@ export function useConfirm() {
   const ref = useRef<HTMLDialogElement>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
 
   useEffect(() => {
     if (options && !ref.current?.open) ref.current?.showModal();
@@ -37,6 +40,7 @@ export function useConfirm() {
     (opts: Options) =>
       new Promise<boolean>((resolve) => {
         resolver.current = resolve;
+        setAcknowledged(false);
         setOptions(opts);
       }),
     []
@@ -61,11 +65,22 @@ export function useConfirm() {
           <Avatar size={64} state="thinking" dot={false} />
           <h2 id="rp-modal-title">{options.title}</h2>
           <div className="rp-muted">{options.message}</div>
+          {options.acknowledge && (
+            <label className="rp-modal-ack">
+              <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
+              <span>{options.acknowledge}</span>
+            </label>
+          )}
           <div className="rp-modal-actions">
             <button type="button" className="rp-btn secondary" onClick={() => close(false)} autoFocus>
               {options.cancelLabel ?? "Voltar"}
             </button>
-            <button type="button" className={`rp-btn${options.danger ? " danger-solid" : ""}`} onClick={() => close(true)}>
+            <button
+              type="button"
+              className={`rp-btn${options.danger ? " danger-solid" : ""}`}
+              onClick={() => close(true)}
+              disabled={!!options.acknowledge && !acknowledged}
+            >
               {options.confirmLabel}
             </button>
           </div>

@@ -18,6 +18,7 @@ export default function EditarVaga() {
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [dialog, confirm] = useConfirm();
   const allowed = canManage(profile);
 
@@ -40,13 +41,23 @@ export default function EditarVaga() {
     }
   };
 
+  // "Excluir" (no back, arquivar): some do app e da lista para sempre. Antes, oferece encerrar, que dá para desfazer.
   const archive = async () => {
     const ok = await confirm({
-      title: "Arquivar esta vaga?",
-      message: profile?.unlimitedJobs
-        ? "Ela sai do app e da sua lista de vagas, e não dá para desfazer pelo portal."
-        : "Ela sai do app e da sua lista de vagas, e não dá para desfazer pelo portal. A vaga continua contando nas vagas grátis deste mês.",
-      confirmLabel: "Arquivar vaga",
+      title: `Excluir a vaga "${job?.title ?? ""}"?`,
+      message: (
+        <ul className="rp-modal-list">
+          <li>Ela some do app e da sua lista de vagas.</li>
+          <li>As candidaturas dela deixam de aparecer aqui no portal.</li>
+          {!profile?.unlimitedJobs && <li>Ela continua contando nas vagas grátis deste mês.</li>}
+          <li>
+            <strong>Não dá para desfazer.</strong>
+          </li>
+        </ul>
+      ),
+      acknowledge: "Entendi que a exclusão é definitiva.",
+      confirmLabel: "Excluir para sempre",
+      cancelLabel: "Manter vaga",
       danger: true,
     });
     if (!ok) return;
@@ -60,6 +71,20 @@ export default function EditarVaga() {
     } catch (err) {
       setError((err as Error).message);
       setArchiving(false);
+    }
+  };
+
+  // Alternativa reversível: encerrar para de receber candidaturas, e as candidatas continuam no portal
+  const closeInstead = async () => {
+    setClosing(true);
+    setError(null);
+    try {
+      await api.updateJob(id, { status: "closed" });
+      await reload().catch(() => {});
+      router.push(detail);
+    } catch (err) {
+      setError((err as Error).message);
+      setClosing(false);
     }
   };
 
@@ -83,15 +108,32 @@ export default function EditarVaga() {
               pro={!!job.proJob}
               upgrade={!profile?.proJobPerks}
             />
-            <section className="rp-card rp-stack" style={{ maxWidth: 720 }}>
-              <h2>Arquivar vaga</h2>
-              <p className="rp-muted">
-                A vaga deixa de aparecer no app e na sua lista. Para só parar de receber candidaturas,
-                marque a vaga como encerrada na etapa Detalhes.
+            <section className="rp-card rp-stack rp-danger-zone" style={{ maxWidth: 720 }} aria-labelledby="excluir-vaga">
+              <h2 id="excluir-vaga">Excluir vaga</h2>
+              <p>
+                Excluir é <strong>definitivo</strong>: a vaga some do app e da sua lista, as candidaturas dela deixam de
+                aparecer aqui e <strong>não dá para desfazer</strong>.
               </p>
+              {job.status === "active" ? (
+                <div className="rp-notice">
+                  <Icon name="clock" size={22} />
+                  <span style={{ flex: "1 1 240px" }}>
+                    Quer só parar de receber candidaturas? <strong>Encerre a vaga</strong>: as candidatas continuam aqui
+                    e você pode reabrir quando quiser.
+                  </span>
+                  <button type="button" className="rp-btn small" onClick={closeInstead} disabled={closing || archiving}>
+                    {closing ? "Encerrando…" : "Encerrar vaga"}
+                  </button>
+                </div>
+              ) : (
+                <p className="rp-muted">
+                  Esta vaga já está encerrada: não recebe candidaturas, e as candidatas continuam aqui. Não precisa
+                  excluir.
+                </p>
+              )}
               <div>
-                <button type="button" className="rp-btn danger" onClick={archive} disabled={archiving}>
-                  {archiving ? "Arquivando…" : "Arquivar vaga"}
+                <button type="button" className="rp-btn danger" onClick={archive} disabled={archiving || closing}>
+                  {archiving ? "Excluindo…" : "Excluir vaga para sempre"}
                 </button>
               </div>
             </section>
