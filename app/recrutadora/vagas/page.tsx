@@ -32,13 +32,17 @@ export default function Vagas() {
   // Destaque: vaga sendo alterada agora e erro mostrado junto da lista
   const [featuring, setFeaturing] = useState<string | null>(null);
   const [featureError, setFeatureError] = useState<string | null>(null);
+  // Filtro "Em destaque": guarda as vagas que estavam em destaque ao ligar o filtro, para a vaga
+  // não sumir da tela logo depois de clicar em "Tirar destaque"
+  const [onlyFeatured, setOnlyFeatured] = useState<Set<string> | null>(null);
   const allowed = canManage(profile);
   const posting = canPost(profile);
 
   useEffect(() => {
     if (!ready || !allowed) return;
     api.jobs().then(async (list) => {
-      setJobs(list);
+      // Vagas em destaque primeiro (a ordem só muda ao carregar, não a cada clique)
+      setJobs([...list.filter((j) => j.featured), ...list.filter((j) => !j.featured)]);
       const withApps = list.filter((j) => j.applicationsCount > 0);
       const counts = await Promise.all(
         withApps.map((j) =>
@@ -59,6 +63,10 @@ export default function Vagas() {
   const noFeatureLeft = perks && !!featuredJobs && featuredJobs.remaining <= 0;
   const hasActive = !!jobs?.some((j) => j.status === "active");
   const FEATURE_HINT = "Tire o destaque de uma vaga para destacar outra";
+  const featuredCount = jobs?.filter((j) => j.featured).length ?? 0;
+  const shown = onlyFeatured ? jobs?.filter((j) => j.featured || onlyFeatured.has(j.id)) ?? [] : jobs ?? [];
+  // Atalho para o filtro quando há vaga em destaque (ou o filtro já está ligado)
+  const showFilter = !!jobs && jobs.length > 1 && (featuredCount > 0 || !!onlyFeatured);
 
   // Destacar ou tirar o destaque; o perfil é recarregado sempre (contador de destaques)
   const toggleFeatured = async (job: Job) => {
@@ -202,12 +210,32 @@ export default function Vagas() {
               </div>
             )}
             <ErrorMessage error={featureError} />
+            {showFilter && (
+              <div className="rp-chips" role="group" aria-label="Filtrar vagas">
+                <label className="rp-chip">
+                  <input type="radio" name="filtro-vagas" checked={!onlyFeatured} onChange={() => setOnlyFeatured(null)} />
+                  <span>Todas ({jobs.length})</span>
+                </label>
+                <label className="rp-chip">
+                  <input
+                    type="radio"
+                    name="filtro-vagas"
+                    checked={!!onlyFeatured}
+                    onChange={() => setOnlyFeatured(new Set(jobs.filter((j) => j.featured).map((j) => j.id)))}
+                  />
+                  <span>⭐ Em destaque ({featuredCount})</span>
+                </label>
+              </div>
+            )}
+            {onlyFeatured && shown.length === 0 && (
+              <p className="rp-muted">Nenhuma vaga em destaque agora.</p>
+            )}
             <div className="rp-grid two">
-              {jobs.map((job) => {
+              {shown.map((job) => {
                 const fresh = newByJob?.[job.id] ?? 0;
                 const detail = `/recrutadora/vagas/${job.id}`;
                 return (
-                  <article key={job.id} className={`rp-card rp-job ${job.status}`}>
+                  <article key={job.id} className={`rp-card rp-job ${job.status}${job.featured ? " is-featured" : ""}`}>
                     <div className="rp-between" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
                       <h3>
                         <Link className="rp-job-title" href={detail}>

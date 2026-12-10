@@ -70,6 +70,7 @@
 
 .rp-job { display:grid; gap:14px; transition:transform .15s, box-shadow .15s; border-top:5px solid var(--violet); }
 .rp-job.closed { border-top-color:#c9bdd4; }
+.rp-job.is-featured { border-top-color:var(--gold-deep); background:linear-gradient(180deg, var(--gold-soft) 0, #fff 72px); }
 .rp-job:hover { transform:translateY(-2px); box-shadow:var(--rp-shadow-lg); }
 .rp-job-title { color:inherit; text-decoration:none; font-weight:800; }
 .rp-job-title:hover { color:var(--violet); text-decoration:underline; }
