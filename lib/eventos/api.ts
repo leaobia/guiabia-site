@@ -25,7 +25,56 @@ export type PublicEvent = {
   proSeatsAvailable?: number;
   salesOpen: boolean;
   soldOut: boolean;
+  /** standard: 48 h antes ou 7 dias após a compra; withdrawal_only: só 7 dias após a compra (depois, por e-mail). */
+  refundPolicy?: RefundPolicy;
+  /** Programa: evento com vários encontros, vendido por tipos de inscrição. Evento comum: false. */
+  isProgram?: boolean;
+  /** Encontros do programa, em ordem de data (vazio no evento comum). */
+  sessions?: EventSession[];
+  /** Tipos de inscrição visíveis para quem pediu (os só por convite aparecem só para a convidada logada). */
+  offers?: EventOffer[];
 };
+
+export type RefundPolicy = "standard" | "withdrawal_only";
+
+export type EventSession = {
+  id: string;
+  position: number;
+  startsAt: string;
+  endsAt: string;
+  rescheduledAt: string | null;
+};
+
+/** Vagas e prazo de um encontro dentro do avulso. */
+export type OfferSession = {
+  sessionId: string;
+  position: number;
+  startsAt: string;
+  endsAt: string;
+  salesCloseAt: string;
+  salesOpen: boolean;
+  seatsAvailable: number;
+};
+
+/** Tipo de inscrição: program = pacote (todos os encontros); session = avulso (um encontro). */
+export type EventOffer = {
+  id: string;
+  name: string;
+  scope: "program" | "session";
+  priceCents: number;
+  priceFormatted: string;
+  inviteOnly: boolean;
+  requiresClearance: boolean;
+  seats: number;
+  /** Pacote: prazo da venda (no avulso fica em cada encontro). */
+  salesCloseAt: string | null;
+  salesOpen: boolean;
+  seatsAvailable: number;
+  /** Avulso: vagas e prazo de cada encontro. Pacote: null. */
+  sessions: OfferSession[] | null;
+};
+
+export type PurchaseOptions = { offerId?: string; sessionId?: string };
 
 export type RegistrationStatus = "pending" | "confirmed" | "expired" | "cancelled";
 export type RefundStatus = "requested" | "refunded" | "failed" | null;
@@ -54,6 +103,17 @@ export type Registration = {
   refundDeadline: string | null;
   /** Link de acesso: aparece no dia do evento, quando é liberado. */
   meetingUrl: string | null;
+  /** Programa: tipo de inscrição comprado. Evento comum: null. */
+  offer?: { id: string; name: string; scope: "program" | "session" } | null;
+  /** Avulso: o encontro comprado. */
+  session?: EventSession | null;
+  /** Programa: encontro atual ou próximo da inscrição (null quando todos já passaram). */
+  nextSession?: EventSession | null;
+  /** O tipo de inscrição exige liberação da mentora antes do link. */
+  requiresClearance?: boolean;
+  clearedAt?: string | null;
+  /** Link da ficha de entrada do programa (quando a mentora pede uma). */
+  intakeFormUrl?: string | null;
   event: {
     id: string;
     title: string;
@@ -64,6 +124,10 @@ export type Registration = {
     endsAt: string | null;
     mentorName?: string | null;
     status: string;
+    isProgram?: boolean;
+    intakeFormUrl?: string | null;
+    /** Encontros que a inscrição cobre: todos no pacote, um no avulso. */
+    sessions?: EventSession[];
   } | null;
   createdAt: string;
 };
@@ -73,9 +137,18 @@ const id = (value: string) => encodeURIComponent(value);
 export const eventsApi = {
   list: () => publicRequest<{ data: PublicEvent[] }>("/events").then((r) => r.data),
   get: (eventId: string) => publicRequest<{ data: PublicEvent }>(`/events/${id(eventId)}`).then((r) => r.data),
-  /** Gera o Pix. Repetir enquanto o Pix vale devolve o mesmo (recarregar a página é seguro). */
-  purchase: (eventId: string) =>
-    request<{ data: Registration }>(`/events/${id(eventId)}/purchase`, "POST", {}).then((r) => r.data),
+  /** Com login: o pacote só por convite aparece para quem foi convidada. */
+  getSignedIn: (eventId: string) => request<{ data: PublicEvent }>(`/events/${id(eventId)}`).then((r) => r.data),
+  /**
+   * Gera o Pix. Repetir enquanto o Pix vale devolve o mesmo (recarregar a página é seguro).
+   * Programa: offerId e, no avulso, sessionId. Evento comum: sem nada (corpo vazio, como sempre).
+   */
+  purchase: (eventId: string, opts: PurchaseOptions = {}) => {
+    const body: PurchaseOptions = {};
+    if (opts.offerId) body.offerId = opts.offerId;
+    if (opts.offerId && opts.sessionId) body.sessionId = opts.sessionId;
+    return request<{ data: Registration }>(`/events/${id(eventId)}/purchase`, "POST", body).then((r) => r.data);
+  },
   registration: (registrationId: string) =>
     request<{ data: Registration }>(`/events/registrations/${id(registrationId)}`).then((r) => r.data),
   myRegistrations: () => request<{ data: Registration[] }>("/events/my-registrations").then((r) => r.data),
@@ -86,6 +159,14 @@ export const eventsApi = {
 /** Texto da política, igual ao combinado com o back (48 h antes ou 7 dias após a compra). */
 export const CANCEL_POLICY =
   "Cancelamento com reembolso integral até 48h antes do evento ou em até 7 dias após a compra, o que for mais tarde, desde que antes do início. O link de acesso é enviado por e-mail no dia do evento e fica disponível em Meus eventos.";
+
+export const SUPPORT_EMAIL = "bia.comunidade.feminina@gmail.com";
+
+/** Política dos programas com reembolso só pelo arrependimento (7 dias após a compra, antes do início). */
+export const WITHDRAWAL_POLICY = `Cancelamento com reembolso integral pelo botão em Meus eventos só nos 7 dias após a compra e antes do início (do 1º encontro, no pacote; do encontro escolhido, no avulso). Depois disso, o pedido de reembolso é feito pelo e-mail ${SUPPORT_EMAIL}.`;
+
+export const cancelPolicy = (e: { refundPolicy?: RefundPolicy }) =>
+  e.refundPolicy === "withdrawal_only" ? WITHDRAWAL_POLICY : CANCEL_POLICY;
 
 const TZ = "America/Sao_Paulo";
 
@@ -102,6 +183,17 @@ export function formatShortDate(iso: string | null | undefined) {
   const d = iso ? new Date(iso) : null;
   if (!d || Number.isNaN(d.getTime())) return "";
   return `${d.toLocaleDateString("pt-BR", { timeZone: TZ })} às ${formatTime(d)}`;
+}
+
+/** "sábado, 20 de janeiro de 2027, das 19h00 às 21h00" (Brasília). Término em outro dia: data completa. */
+export function formatSessionDate(startsAt: string, endsAt: string | null | undefined) {
+  const start = formatEventDate(startsAt);
+  const s = new Date(startsAt);
+  const e = endsAt ? new Date(endsAt) : null;
+  if (!start || !e || Number.isNaN(e.getTime())) return start;
+  const sameDay = s.toLocaleDateString("pt-BR", { timeZone: TZ }) === e.toLocaleDateString("pt-BR", { timeZone: TZ });
+  if (!sameDay) return `${start} até ${formatEventDate(endsAt)}`;
+  return `${start.replace(/ às \d{2}h\d{2}$/, "")}, das ${formatTime(s)} às ${formatTime(e)}`;
 }
 
 function formatTime(d: Date) {
@@ -143,7 +235,7 @@ export const daysLabel = (days: number) =>
 
 /* ---------- agenda (Google Agenda e arquivo .ics, sem biblioteca) ---------- */
 
-type CalendarEvent = { id: string; title: string; startsAt: string; endsAt: string | null; format: EventFormat; location: string | null };
+export type CalendarEvent = { id: string; title: string; startsAt: string; endsAt: string | null; format: EventFormat; location: string | null };
 
 const HOUR = 3600e3;
 /** 20261216T220000Z (UTC, como os calendários esperam). */
@@ -170,17 +262,26 @@ export function googleCalendarUrl(e: CalendarEvent) {
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
-/** Conteúdo do arquivo .ics (iPhone, Outlook e outros calendários). */
-export function icsContent(e: CalendarEvent, now = Date.now()) {
-  const { start, end } = calendarRange(e);
-  // Texto no formato do iCalendar: escapa \ ; , e quebras de linha
-  const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+/** Conteúdo do arquivo .ics (iPhone, Outlook e outros calendários). Programa: um item por encontro. */
+export function icsContent(events: CalendarEvent | CalendarEvent[], now = Date.now()) {
+  const list = Array.isArray(events) ? events : [events];
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//GuiaBia//Eventos//PT-BR",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    ...list.flatMap((e) => icsEvent(e, now)),
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+function icsEvent(e: CalendarEvent, now: number) {
+  const { start, end } = calendarRange(e);
+  // Texto no formato do iCalendar: escapa \ ; , e quebras de linha
+  const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return [
     "BEGIN:VEVENT",
     `UID:${e.id}@guiabia.com.br`,
     `DTSTAMP:${utcStamp(now)}`,
@@ -195,15 +296,53 @@ export function icsContent(e: CalendarEvent, now = Date.now()) {
     `DESCRIPTION:${text(e.title)}`,
     "END:VALARM",
     "END:VEVENT",
-    "END:VCALENDAR",
-    "",
-  ].join("\r\n");
+  ];
+}
+
+/** Itens de agenda de uma inscrição: os encontros que ela cobre (programa) ou o próprio evento. */
+export function calendarItems(e: NonNullable<Registration["event"]>): CalendarEvent[] {
+  if (!e.isProgram || !e.sessions?.length) return [e];
+  const total = e.sessions.length;
+  return e.sessions.map((s) => ({
+    id: s.id,
+    title: total > 1 || s.position > 1 ? `${e.title} (encontro ${s.position})` : e.title,
+    startsAt: s.startsAt,
+    endsAt: s.endsAt,
+    format: e.format,
+    location: e.location,
+  }));
 }
 
 /** Dá para comprar pelo site? (vagas Pro sobrando não contam: elas são só pelo app) */
 export const canBuy = (e: PublicEvent) => e.salesOpen && !e.soldOut && e.paidSeatsAvailable > 0;
 export const isSoldOut = (e: PublicEvent) => e.salesOpen && (e.soldOut || e.paidSeatsAvailable <= 0);
 export const isFree = (e: { priceCents: number }) => e.priceCents === 0;
+
+/* ---------- programas (eventos com encontros) ---------- */
+
+export const isProgramEvent = (e: PublicEvent) => !!e.isProgram && (e.sessions?.length ?? 0) > 0;
+
+/** Data do 1º encontro (programa) ou do evento. */
+export const firstStart = (e: PublicEvent) => (isProgramEvent(e) ? e.sessions![0].startsAt : e.startsAt);
+
+/**
+ * Tipos de inscrição à venda agora: o pacote some quando a venda dele fecha; o avulso fica enquanto
+ * algum encontro ainda está à venda.
+ */
+export const offersOnSale = (e: PublicEvent) => (e.offers ?? []).filter((o) => o.salesOpen);
+
+export const offerSoldOut = (o: EventOffer) => o.salesOpen && o.seatsAvailable <= 0;
+
+/** Algum tipo de inscrição à venda e com vaga. */
+export const programBuyable = (e: PublicEvent) => offersOnSale(e).some((o) => o.seatsAvailable > 0);
+
+/** Link da ficha de entrada, só se vier preenchido com um endereço http(s). */
+export function intakeFormLink(r: Registration) {
+  const url = (r.intakeFormUrl ?? r.event?.intakeFormUrl ?? "").trim();
+  return /^https?:\/\//i.test(url) ? url : null;
+}
+
+export const seatsLabel = (n: number) => (n === 1 ? "Resta 1 vaga" : `Restam ${n} vagas`);
 
 export const STATUS_LABEL: Record<RegistrationStatus, string> = {
   pending: "Aguardando pagamento",
@@ -238,11 +377,29 @@ export function errorTitle(err: unknown) {
       return "O reembolso não deu certo agora";
     case "EVENT_PAYMENTS_UNAVAILABLE":
       return "Venda indisponível";
+    case "OFFER_NOT_FOUND":
+      return "Esta inscrição precisa de convite";
+    case "OFFER_REQUIRED":
+      return "Escolha o tipo de inscrição";
+    case "SESSION_REQUIRED":
+    case "SESSION_NOT_FOUND":
+      return "Escolha o encontro";
     default:
       return "Não foi possível continuar";
   }
 }
 
 export const errorCode = (err: unknown) => (err instanceof ApiError ? err.code : "");
+
+/**
+ * Texto do erro da compra. O back responde OFFER_NOT_FOUND quando o tipo de inscrição é só por convite
+ * e o e-mail da conta não foi convidado (ou a opção saiu do ar): aqui o texto diz o que fazer.
+ */
+export function purchaseErrorText(err: unknown) {
+  if (errorCode(err) === "OFFER_NOT_FOUND") {
+    return "Esta opção é só para quem recebeu o convite. Entre com o e-mail convidado ou escolha outro tipo de inscrição na página do evento.";
+  }
+  return errorText(err);
+}
 export const errorText = (err: unknown) =>
   err instanceof Error && err.message ? err.message : "Algo deu errado. Tente de novo em alguns minutos.";

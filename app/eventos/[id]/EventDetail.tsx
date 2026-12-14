@@ -10,6 +10,7 @@ import {
   errorText,
   eventsApi,
   isFree,
+  isProgramEvent,
   isSoldOut,
   type PublicEvent,
   type Registration,
@@ -18,13 +19,18 @@ import Icon from "../../recrutadora/icons";
 import { Loading } from "../../recrutadora/ui";
 import { EVENTS, MY_EVENTS, paymentPath, useAccount } from "../AccountProvider";
 import { EventArt, EventFacts, Eyebrow, Mentor, Price, ProSeal, Seats } from "../parts";
+import ProgramDetail from "./ProgramDetail";
 
 export default function EventDetail({ id }: { id: string }) {
   const { status } = useAccount("public");
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [error, setError] = useState<{ notFound: boolean; message: string } | null>(null);
-  // Inscrição ativa da pessoa logada neste evento (para não oferecer a compra de novo)
-  const [mine, setMine] = useState<Registration | null>(null);
+  // Inscrições ativas da pessoa logada neste evento (para não oferecer a compra de novo).
+  // Evento comum: só uma; programa: pode ter um avulso por encontro.
+  const [mineAll, setMineAll] = useState<Registration[]>([]);
+  const mine = mineAll[0] ?? null;
+  // Programa visto com login: traz o pacote só por convite, quando o e-mail da conta foi convidado
+  const [signedView, setSignedView] = useState<PublicEvent | null>(null);
 
   const load = useCallback(
     () =>
@@ -45,11 +51,20 @@ export default function EventDetail({ id }: { id: string }) {
     if (status !== "ready") return;
     eventsApi
       .myRegistrations()
-      .then((list) => setMine(list.find((r) => r.eventId === id && (r.status === "pending" || r.status === "confirmed")) ?? null))
-      .catch(() => setMine(null)); // sem isso a página segue funcionando; a compra avisa se já tiver vaga
+      .then((list) => setMineAll(list.filter((r) => r.eventId === id && (r.status === "pending" || r.status === "confirmed"))))
+      .catch(() => setMineAll([])); // sem isso a página segue funcionando; a compra avisa se já tiver vaga
   }, [status, id]);
   // Depois de sair da conta, a inscrição da sessão anterior não vale mais
   const current = status === "ready" ? mine : null;
+
+  const program = !!event && isProgramEvent(event);
+  useEffect(() => {
+    if (status !== "ready" || !program) return;
+    eventsApi
+      .getSignedIn(id)
+      .then(setSignedView)
+      .catch(() => setSignedView(null)); // fica a versão pública (sem o pacote por convite)
+  }, [status, program, id]);
 
   // Barra fixa de compra (celular): some enquanto o botão do quadro de inscrição está na tela, para não repetir
   const boxRef = useRef<HTMLDivElement>(null);
@@ -82,6 +97,11 @@ export default function EventDetail({ id }: { id: string }) {
     );
   }
   if (!event) return <Loading />;
+
+  if (program) {
+    const signedIn = status === "ready";
+    return <ProgramDetail event={(signedIn && signedView) || event} regs={signedIn ? mineAll : []} signedIn={signedIn} />;
+  }
 
   const pay = paymentPath(event.id);
   const buyLabel = isFree(event) ? "Garantir minha vaga" : "Comprar com Pix";

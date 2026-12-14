@@ -12,14 +12,16 @@ import {
   eventsApi,
   daysLabel,
   daysUntil,
+  calendarItems,
   formatEventDate,
+  purchaseErrorText,
   type PublicEvent,
   type Registration,
 } from "@/lib/eventos/api";
 import { formatCents } from "@/lib/recrutadora/api";
 import Icon from "../../../recrutadora/icons";
 import { Loading } from "../../../recrutadora/ui";
-import { EVENTS, MY_EVENTS, useAccount, VERIFY, withNext } from "../../AccountProvider";
+import { choiceFromUrl, EVENTS, MY_EVENTS, useAccount, VERIFY, withNext } from "../../AccountProvider";
 import { AddToCalendar } from "../../parts";
 
 const POLL_MS = 5000;
@@ -45,25 +47,27 @@ export default function Pagamento() {
   const [pollTrouble, setPollTrouble] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const started = useRef(false);
+  // Programa: tipo de inscrição e encontro escolhidos na página do evento (?oferta=&encontro=)
+  const [choice] = useState(choiceFromUrl);
 
   /** Gera o Pix (ou recupera o que ainda vale: chamar de novo é seguro). */
   const purchase = useCallback(async () => {
     setBusy(true);
     setFailure(null);
     try {
-      setReg(await eventsApi.purchase(id));
+      setReg(await eventsApi.purchase(id, choice));
       setNow(Date.now());
     } catch (err) {
       if (errorCode(err) === "EMAIL_NOT_VERIFIED") {
-        router.replace(withNext(VERIFY, pathname));
+        router.replace(withNext(VERIFY, pathname + window.location.search));
         return;
       }
       setReg(null);
-      setFailure({ code: errorCode(err), title: errorTitle(err), message: errorText(err) });
+      setFailure({ code: errorCode(err), title: errorTitle(err), message: purchaseErrorText(err) });
     } finally {
       setBusy(false);
     }
-  }, [id, pathname, router]);
+  }, [id, choice, pathname, router]);
 
   useEffect(() => {
     if (!ready || started.current) return;
@@ -115,9 +119,17 @@ export default function Pagamento() {
   if (!ready || (busy && !reg && !failure)) return <Loading />;
 
   const title = reg?.event?.title ?? event?.title ?? "Evento";
-  const startsAt = reg?.event?.startsAt ?? event?.startsAt;
-  const amount = reg?.amountCents != null ? formatCents(reg.amountCents) : event?.priceFormatted;
-  const free = reg?.amountCents === 0 || event?.priceCents === 0;
+  // Programa: o preço e a data são os da opção escolhida (avulso: o encontro; pacote: o 1º encontro)
+  const offer = choice.offerId ? event?.offers?.find((o) => o.id === choice.offerId) : undefined;
+  const chosenSession = choice.sessionId ? event?.sessions?.find((s) => s.id === choice.sessionId) : undefined;
+  const isProgram = !!choice.offerId || !!reg?.offer;
+  const startsAt = reg?.session?.startsAt ?? reg?.event?.sessions?.[0]?.startsAt ?? chosenSession?.startsAt ?? reg?.event?.startsAt ?? event?.startsAt;
+  const offerName = reg?.offer?.name ?? offer?.name;
+  const sessionPos = reg?.session?.position ?? chosenSession?.position;
+  const detail = offerName ? `${offerName}${sessionPos ? ` · encontro ${sessionPos}` : ""}` : null;
+  const amount =
+    reg?.amountCents != null ? formatCents(reg.amountCents) : isProgram ? offer?.priceFormatted : event?.priceFormatted;
+  const free = reg?.amountCents != null ? reg.amountCents === 0 : isProgram ? offer?.priceCents === 0 : event?.priceCents === 0;
   const back = `/eventos/${encodeURIComponent(id)}`;
 
   // Resumo compacto: título, data (Brasília) e valor
@@ -125,14 +137,23 @@ export default function Pagamento() {
     <div className="ev-pay-summary">
       <div>
         <strong>{title}</strong>
-        {startsAt && <span>{formatEventDate(startsAt)} (Brasília)</span>}
+        {detail && <span>{detail}</span>}
+        {startsAt && (
+          <span>
+            {isProgram && !sessionPos ? "1º encontro: " : ""}
+            {formatEventDate(startsAt)} (Brasília)
+          </span>
+        )}
       </div>
       {amount && !free && <b className="ev-price">{amount}</b>}
     </div>
   );
 
   if (failure) {
-    const goEvents = ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "EVENT_NOT_FOUND"].includes(failure.code);
+    // Programa: sem vaga, venda encerrada ou opção indisponível voltam para escolher outra opção
+    const chooseAgain =
+      isProgram && ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "OFFER_NOT_FOUND", "OFFER_REQUIRED", "SESSION_REQUIRED", "SESSION_NOT_FOUND"].includes(failure.code);
+    const goEvents = !chooseAgain && ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "EVENT_NOT_FOUND"].includes(failure.code);
     return (
       <div className="ev-pay rp-card" role="alert">
         <div className="ev-pay-head">
@@ -145,6 +166,10 @@ export default function Pagamento() {
           {failure.code === "ALREADY_REGISTERED" ? (
             <Link className="rp-btn block" href={MY_EVENTS}>
               Ver em Meus eventos
+            </Link>
+          ) : chooseAgain ? (
+            <Link className="rp-btn block" href={back}>
+              Escolher outra opção
             </Link>
           ) : goEvents ? (
             <Link className="rp-btn block" href={EVENTS}>
@@ -178,11 +203,19 @@ export default function Pagamento() {
           {days !== null && days >= 0 && <span className="ev-days">{daysLabel(days)}</span>}
         </div>
         {summary}
+        {reg.requiresClearance && !reg.clearedAt && (
+          <p className="ev-hint center">
+            <Icon name="lock" size={16} /> Agora a mentora vai liberar a sua inscrição. Preencha a ficha de entrada que enviamos por e-mail.
+          </p>
+        )}
         <p className="ev-hint center">
-          <Icon name="mail" size={16} /> O link de acesso é enviado por e-mail no dia do evento e fica disponível em Meus eventos.
+          <Icon name="mail" size={16} />{" "}
+          {reg.event?.isProgram
+            ? "O link de cada encontro é enviado por e-mail no dia e fica disponível em Meus eventos."
+            : "O link de acesso é enviado por e-mail no dia do evento e fica disponível em Meus eventos."}
         </p>
         <div className="ev-pay-actions">
-          {reg.event && <AddToCalendar event={reg.event} />}
+          {reg.event && <AddToCalendar event={calendarItems(reg.event)} />}
           <Link className="rp-btn block" href={MY_EVENTS}>
             Ver em Meus eventos
           </Link>

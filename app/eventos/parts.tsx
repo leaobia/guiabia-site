@@ -5,12 +5,17 @@ import Icon from "../recrutadora/icons";
 import {
   dateEyebrow,
   dateParts,
+  firstStart,
   formatEventDate,
+  formatSessionDate,
   googleCalendarUrl,
   icsContent,
   isFree,
+  isProgramEvent,
   isSoldOut,
+  type CalendarEvent,
   type EventFormat,
+  type EventSession,
   type PublicEvent,
 } from "@/lib/eventos/api";
 
@@ -106,9 +111,50 @@ export function Seats({ event }: { event: PublicEvent }) {
   return <span className={`rp-badge${n <= 5 ? " ev-few" : ""}`}>{n === 1 ? "Resta 1 vaga" : `Restam ${n} vagas`}</span>;
 }
 
-export const Price = ({ event }: { event: PublicEvent }) => (
-  <strong className="ev-price">{isFree(event) ? "Gratuito" : event.priceFormatted}</strong>
-);
+/** Preço. Programa: "a partir de" o menor preço público (o priceCents do programa já é esse). */
+export const Price = ({ event }: { event: PublicEvent }) =>
+  isProgramEvent(event) && !isFree(event) ? (
+    <strong className="ev-price">
+      <small className="ev-price-from">a partir de</small> {event.priceFormatted}
+    </strong>
+  ) : (
+    <strong className="ev-price">{isFree(event) ? "Gratuito" : event.priceFormatted}</strong>
+  );
+
+/** "3 encontros" (só programa). */
+export const SessionsCount = ({ event }: { event: PublicEvent }) =>
+  isProgramEvent(event) ? (
+    <p className="ev-card-format">
+      <Icon name="calendar" size={16} /> {event.sessions!.length === 1 ? "1 encontro" : `${event.sessions!.length} encontros`}
+    </p>
+  ) : null;
+
+/** Lista dos encontros com data e horário (Brasília). Os que já passaram ficam apagados. */
+export function SessionList({ sessions, now = Date.now(), total }: { sessions: EventSession[]; now?: number; total?: number }) {
+  const count = total ?? sessions.length;
+  return (
+    <ol className="ev-sessions">
+      {sessions.map((s) => {
+        const done = Date.parse(s.endsAt) <= now;
+        return (
+          <li key={s.id} className={done ? "done" : undefined}>
+            <span className="ev-session-n" aria-hidden="true">
+              {s.position}
+            </span>
+            <span>
+              <strong>
+                Encontro {s.position}
+                {count > 1 ? ` de ${count}` : ""}
+              </strong>
+              <span>{formatSessionDate(s.startsAt, s.endsAt)}</span>
+              {done ? <small>Já aconteceu</small> : s.rescheduledAt ? <small className="ev-moved">Data alterada</small> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** Selo das vagas gratuitas do BIA Pro (só quando o evento reserva vagas Pro). */
 export const ProSeal = ({ event }: { event: PublicEvent }) =>
@@ -140,21 +186,26 @@ export const FormatLine = ({ format, location }: { format: EventFormat; location
  */
 export function EventCard({ event, wide = false }: { event: PublicEvent; wide?: boolean }) {
   const off = !event.salesOpen || isSoldOut(event);
+  // Programa: a data do 1º encontro
+  const startsAt = firstStart(event);
+  const program = isProgramEvent(event);
   return (
     <Link href={`/eventos/${encodeURIComponent(event.id)}`} className={`ev-card rp-card${wide ? " wide" : ""}${off ? " off" : ""}`}>
-      <EventArt url={event.bannerUrl} startsAt={event.startsAt} format={event.format} />
+      <EventArt url={event.bannerUrl} startsAt={startsAt} format={event.format} />
       <div className="ev-card-body">
-        <Eyebrow startsAt={event.startsAt} bannerUrl={event.bannerUrl} />
+        <Eyebrow startsAt={startsAt} bannerUrl={event.bannerUrl} />
         <h2>{event.title}</h2>
         <Mentor name={event.mentorName} />
         {wide && (
           <p className="ev-card-date">
             <Icon name="calendar" size={16} />
             <span>
-              {formatEventDate(event.startsAt)} <small>(horário de Brasília)</small>
+              {program && "1º encontro: "}
+              {formatEventDate(startsAt)} <small>(horário de Brasília)</small>
             </span>
           </p>
         )}
+        <SessionsCount event={event} />
         <FormatLine format={event.format} location={event.location} />
         <div className="ev-card-foot">
           <Price event={event} />
@@ -169,13 +220,13 @@ export function EventCard({ event, wide = false }: { event: PublicEvent; wide?: 
 }
 
 /** "Adicionar à agenda": Google Agenda (link) ou arquivo .ics gerado aqui mesmo. */
-export function AddToCalendar({
-  event,
-}: {
-  event: { id: string; title: string; startsAt: string; endsAt: string | null; format: EventFormat; location: string | null };
-}) {
+export function AddToCalendar({ event }: { event: CalendarEvent | CalendarEvent[] }) {
+  const items = Array.isArray(event) ? event : [event];
+  // Vários encontros: o Google Agenda abre um por vez (o próximo); o .ics leva todos
+  const next = items.find((i) => Date.parse(i.endsAt ?? i.startsAt) > Date.now()) ?? items[0];
+  const many = items.length > 1;
   const downloadIcs = () => {
-    const blob = new Blob([icsContent(event)], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([icsContent(items)], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -191,11 +242,11 @@ export function AddToCalendar({
         <Icon name="calendar" size={18} /> Adicionar à agenda
       </summary>
       <div className="ev-cal-menu">
-        <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
-          Google Agenda
+        <a href={googleCalendarUrl(next)} target="_blank" rel="noopener noreferrer">
+          {many ? "Google Agenda (próximo encontro)" : "Google Agenda"}
         </a>
         <button type="button" onClick={downloadIcs}>
-          iPhone, Outlook e outras (.ics)
+          {many ? "Todos os encontros: iPhone, Outlook e outras (.ics)" : "iPhone, Outlook e outras (.ics)"}
         </button>
       </div>
     </details>

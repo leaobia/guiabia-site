@@ -28,7 +28,24 @@ export const LOGIN = "/eventos/entrar";
 export const SIGNUP = "/eventos/cadastro";
 export const FORGOT = "/eventos/esqueci-a-senha";
 export const VERIFY = "/eventos/verificar-email";
-export const paymentPath = (eventId: string) => `/eventos/${encodeURIComponent(eventId)}/pagamento`;
+/** Página do Pix. Programa: leva o tipo de inscrição (?oferta=) e, no avulso, o encontro (?encontro=). */
+export const paymentPath = (eventId: string, choice?: { offerId?: string | null; sessionId?: string | null }) => {
+  const base = `/eventos/${encodeURIComponent(eventId)}/pagamento`;
+  if (!choice?.offerId) return base;
+  const q = new URLSearchParams({ oferta: choice.offerId });
+  if (choice.sessionId) q.set("encontro", choice.sessionId);
+  return `${base}?${q}`;
+};
+
+/** Escolha do programa lida da URL da página do Pix. */
+export function choiceFromUrl() {
+  if (typeof window === "undefined") return {};
+  const q = new URLSearchParams(window.location.search);
+  return { offerId: q.get("oferta") ?? undefined, sessionId: q.get("encontro") ?? undefined };
+}
+
+/** Página atual com a busca (?oferta=...), para voltar a ela depois de entrar. */
+const here = (pathname: string) => (typeof window === "undefined" ? pathname : pathname + window.location.search);
 
 /** Link com a página para onde voltar depois (só páginas de eventos). */
 export const withNext = (path: string, next: string) => `${path}?next=${encodeURIComponent(next)}`;
@@ -62,7 +79,7 @@ export default function AccountProvider({ children }: { children: React.ReactNod
   useEffect(() => {
     setSessionExpiredHandler(() => {
       toAnon();
-      router.replace(withNext(LOGIN, window.location.pathname));
+      router.replace(withNext(LOGIN, window.location.pathname + window.location.search));
     });
     // Sem sessão salva, ou sessão inválida (já caiu no handler acima), ou sem internet: deslogada
     // (as páginas públicas seguem funcionando)
@@ -117,7 +134,7 @@ export function useAccount(guard: "public" | "guest" | "user") {
   const goBack = status === "ready" && guard === "guest";
 
   useEffect(() => {
-    if (goLogin) router.replace(withNext(LOGIN, pathname));
+    if (goLogin) router.replace(withNext(LOGIN, here(pathname)));
     // Quem entra sem e-mail confirmado passa pela confirmação antes (a compra exige)
     else if (goBack) router.replace(account.user?.emailVerified === false ? withNext(VERIFY, nextFromUrl()) : nextFromUrl());
   }, [goLogin, goBack, pathname, router, account.user]);
