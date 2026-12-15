@@ -7,6 +7,7 @@ import { siteConfig } from "@/site.config";
 import Icon from "../recrutadora/icons";
 import { ErrorMessage, Loading } from "../recrutadora/ui";
 import { EventCard } from "./parts";
+import PaymentReturn from "./PaymentReturn";
 
 // Abertos primeiro (pela data); esgotados e encerrados no fim
 const open = (e: PublicEvent) => e.salesOpen && !isSoldOut(e);
@@ -27,6 +28,18 @@ const STEPS = [
 ] as const;
 
 export default function Eventos() {
+  // Volta do pagamento com cartão (Mercado Pago): /eventos?registration={id}
+  const [cardReturn, setCardReturn] = useState<{ id: string; mp: string | null } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("registration");
+    if (id) setCardReturn({ id, mp: q.get("collection_status") ?? q.get("status") });
+  }, []);
+  if (cardReturn) return <PaymentReturn registrationId={cardReturn.id} mpStatus={cardReturn.mp} />;
+  return <Vitrine />;
+}
+
+function Vitrine() {
   const [events, setEvents] = useState<PublicEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

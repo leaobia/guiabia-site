@@ -10,17 +10,20 @@ import {
   firstStart,
   formatEventDate,
   formatShortDate,
+  cardLabel,
+  hasCard,
   offersOnSale,
   programBuyable,
   seatsLabel,
   type EventOffer,
   type OfferSession,
+  type PaymentMethod,
   type PublicEvent,
   type Registration,
 } from "@/lib/eventos/api";
 import Icon from "../../recrutadora/icons";
 import { EVENTS, MY_EVENTS, paymentPath } from "../AccountProvider";
-import { EventArt, Eyebrow, Mentor, Price, ProSeal, SessionList } from "../parts";
+import { EventArt, Eyebrow, Mentor, PayMethodPicker, Price, ProSeal, SessionList } from "../parts";
 
 type Props = {
   event: PublicEvent;
@@ -59,6 +62,7 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
 
   const [offerId, setOfferId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>("pix");
   // Escolha atual, ou a primeira opção disponível
   const offer = offers.find((o) => o.id === offerId && !offerBlock(o)) ?? offers.find((o) => !offerBlock(o)) ?? null;
   const offerSessions = offer?.scope === "session" ? offer.sessions ?? [] : [];
@@ -67,6 +71,9 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
       ? offerSessions.find((s) => s.sessionId === sessionId && !sessionBlock(s, owned, now))?.sessionId ?? firstOpenSession(offer)
       : null;
   const ready = !!offer && (offer.scope === "program" || !!chosenSession);
+  // Cartão só quando o tipo de inscrição escolhido tem preço no cartão; sem isso, Pix
+  const offerCard = hasCard(offer);
+  const useCard = offerCard && method === "card";
 
   const buyable = !packageReg && programBuyable(event) && offers.some((o) => !offerBlock(o));
   const hasPackage = (event.offers ?? []).some((o) => o.scope === "program");
@@ -107,9 +114,14 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
         pendingRegs.map((r) => (
           <div key={r.id} className="rp-stack" style={{ gap: 10 }}>
             <p className="ev-wait-line" role="status">
-              Seu Pix {r.offer ? `(${r.offer.name}${r.session ? `, encontro ${r.session.position}` : ""})` : ""} está aguardando pagamento.
+              {r.paymentMethod === "card" ? "Seu pagamento com cartão" : "Seu Pix"}{" "}
+              {r.offer ? `(${r.offer.name}${r.session ? `, encontro ${r.session.position}` : ""})` : ""}{" "}
+              {r.paymentMethod === "card" ? "ainda não foi concluído." : "está aguardando pagamento."}
             </p>
-            <Link className="rp-btn block coral" href={paymentPath(event.id, { offerId: r.offer?.id, sessionId: r.session?.id })}>
+            <Link
+              className="rp-btn block coral"
+              href={paymentPath(event.id, { offerId: r.offer?.id, sessionId: r.session?.id, paymentMethod: r.paymentMethod })}
+            >
               Continuar pagamento
             </Link>
           </div>
@@ -150,6 +162,7 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
                       ? `${sessions.length === 1 ? "O encontro" : `Os ${sessions.length} encontros`}, com certificado`
                       : "Um encontro à sua escolha, sem certificado"}
                   </span>
+                  {hasCard(o) && <span className="ev-option-text ev-card-line">ou {cardLabel(o)}</span>}
                   {o.inviteOnly && (
                     <span className="ev-option-tag">
                       <Icon name="mail" size={14} /> Convite para o seu e-mail
@@ -202,10 +215,19 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
           </fieldset>
         )}
 
+        {ready && offerCard && <PayMethodPicker item={offer!} value={method} onChange={setMethod} />}
+
         {ready ? (
-          <Link className="rp-btn block coral ev-buy" href={paymentPath(event.id, { offerId: offer!.id, sessionId: chosenSession })}>
+          <Link
+            className="rp-btn block coral ev-buy"
+            href={paymentPath(event.id, { offerId: offer!.id, sessionId: chosenSession, paymentMethod: useCard ? "card" : null })}
+          >
             {free ? <Icon name="check" size={20} /> : <Icon name="money" size={20} />}{" "}
-            {free ? "Garantir minha vaga" : `Comprar com Pix · ${offer!.priceFormatted}`}
+            {free
+              ? "Garantir minha vaga"
+              : useCard
+                ? `Pagar com cartão · ${offer!.cardPriceFormatted}`
+                : `Comprar com Pix · ${offer!.priceFormatted}`}
           </Link>
         ) : (
           <button type="button" className="rp-btn block coral ev-buy" disabled>
@@ -217,9 +239,15 @@ export default function ProgramDetail({ event, regs, signedIn }: Props) {
             <Icon name="lock" size={16} /> Depois da compra, a mentora libera a sua inscrição. O link de acesso chega depois da liberação.
           </p>
         )}
-        {offer && offer.priceCents > 0 && (
+        {offer && offer.priceCents > 0 && !useCard && (
           <p className="ev-hint">
             <Icon name="phone" size={16} /> Pagamento por Pix, no app do seu banco. A vaga é confirmada assim que o Pix é pago.
+          </p>
+        )}
+        {useCard && (
+          <p className="ev-hint">
+            <Icon name="lock" size={16} /> Você paga no Mercado Pago, em ambiente seguro, e volta para cá. A vaga é confirmada assim que o
+            cartão é aprovado.
           </p>
         )}
         {!signedIn && (

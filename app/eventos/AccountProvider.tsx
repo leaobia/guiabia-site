@@ -28,20 +28,35 @@ export const LOGIN = "/eventos/entrar";
 export const SIGNUP = "/eventos/cadastro";
 export const FORGOT = "/eventos/esqueci-a-senha";
 export const VERIFY = "/eventos/verificar-email";
-/** Página do Pix. Programa: leva o tipo de inscrição (?oferta=) e, no avulso, o encontro (?encontro=). */
-export const paymentPath = (eventId: string, choice?: { offerId?: string | null; sessionId?: string | null }) => {
+type Choice = { offerId?: string | null; sessionId?: string | null; paymentMethod?: "pix" | "card" | null };
+
+/**
+ * Página do pagamento. Programa: leva o tipo de inscrição (?oferta=) e, no avulso, o encontro (?encontro=).
+ * Cartão: ?forma=cartao (sem nada, é Pix, como sempre).
+ */
+export const paymentPath = (eventId: string, choice?: Choice) => {
   const base = `/eventos/${encodeURIComponent(eventId)}/pagamento`;
-  if (!choice?.offerId) return base;
-  const q = new URLSearchParams({ oferta: choice.offerId });
-  if (choice.sessionId) q.set("encontro", choice.sessionId);
-  return `${base}?${q}`;
+  const q = new URLSearchParams();
+  if (choice?.offerId) q.set("oferta", choice.offerId);
+  if (choice?.offerId && choice.sessionId) q.set("encontro", choice.sessionId);
+  if (choice?.paymentMethod === "card") q.set("forma", "cartao");
+  const query = q.toString();
+  return query ? `${base}?${query}` : base;
 };
 
-/** Escolha do programa lida da URL da página do Pix. */
-export function choiceFromUrl() {
-  if (typeof window === "undefined") return {};
-  const q = new URLSearchParams(window.location.search);
-  return { offerId: q.get("oferta") ?? undefined, sessionId: q.get("encontro") ?? undefined };
+/**
+ * Escolha lida da busca da página do pagamento (use o useSearchParams do Next: numa navegação interna o
+ * window.location ainda tem o endereço anterior quando a página nova começa). Na volta do cartão também vem
+ * a inscrição (?registration=) e o resultado que o Mercado Pago informou (?mp=approved|rejected|null...).
+ */
+export function choiceFromParams(q: { get(name: string): string | null }) {
+  return {
+    offerId: q.get("oferta") ?? undefined,
+    sessionId: q.get("encontro") ?? undefined,
+    paymentMethod: q.get("forma") === "cartao" ? ("card" as const) : undefined,
+    registrationId: q.get("registration") ?? undefined,
+    mpStatus: q.get("mp") ?? undefined,
+  };
 }
 
 /** Página atual com a busca (?oferta=...), para voltar a ela depois de entrar. */
@@ -52,7 +67,7 @@ export const withNext = (path: string, next: string) => `${path}?next=${encodeUR
 
 /** Só aceita voltar para páginas de /eventos (evita mandar a pessoa para outro site). */
 export const safeNext = (next: string | null | undefined, fallback = MY_EVENTS) =>
-  next && /^\/eventos(\/|$)/.test(next) ? next : fallback;
+  next && /^\/eventos(\/|\?|$)/.test(next) ? next : fallback;
 
 /** Página para onde voltar, lida da URL (?next=). Use em eventos e efeitos (no navegador). */
 export function nextFromUrl(fallback = MY_EVENTS) {

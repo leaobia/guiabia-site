@@ -269,3 +269,8 @@
 .ev-option.on .rp-badge:not(.ev-few):not(.closed):not(.ev-soldout) { background:#fff; }
 .ev-clearance > span { display:grid; gap:10px; justify-items:start; }
 .ev-clearance .ev-intake { background:#fff; }
+
+/* cartão de crédito */
+.ev-both-prices { margin:-4px 0 0; font-size:.9rem; font-weight:700; color:var(--rp-text); line-height:1.45; }
+.ev-card-line { margin:-4px 0 0; font-size:.86rem; color:var(--rp-muted); font-weight:600; }
+.ev-option .ev-card-line { margin:0; font-weight:600; }

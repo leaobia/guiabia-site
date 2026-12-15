@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import CopyButton from "@/components/CopyButton";
@@ -14,14 +14,16 @@ import {
   daysUntil,
   calendarItems,
   formatEventDate,
+  paidWithLabel,
   purchaseErrorText,
+  type PaymentMethod,
   type PublicEvent,
   type Registration,
 } from "@/lib/eventos/api";
 import { formatCents } from "@/lib/recrutadora/api";
 import Icon from "../../../recrutadora/icons";
 import { Loading } from "../../../recrutadora/ui";
-import { choiceFromUrl, EVENTS, MY_EVENTS, useAccount, VERIFY, withNext } from "../../AccountProvider";
+import { choiceFromParams, EVENTS, MY_EVENTS, paymentPath, useAccount, VERIFY, withNext } from "../../AccountProvider";
 import { AddToCalendar } from "../../parts";
 
 const POLL_MS = 5000;
@@ -47,16 +49,39 @@ export default function Pagamento() {
   const [pollTrouble, setPollTrouble] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const started = useRef(false);
-  // Programa: tipo de inscrição e encontro escolhidos na página do evento (?oferta=&encontro=)
-  const [choice] = useState(choiceFromUrl);
+  // Programa: tipo de inscrição e encontro escolhidos na página do evento (?oferta=&encontro=);
+  // cartão: ?forma=cartao. Na volta do cartão vem ?registration= (e ?mp= com o resultado do Mercado Pago).
+  // Lida uma vez, na entrada da página (o endereço é atualizado depois, sem mudar a compra em andamento)
+  const searchParams = useSearchParams();
+  const [choice] = useState(() => choiceFromParams(searchParams));
+  const returning = !!choice.registrationId;
+  // Escolha usada para comprar de novo (na volta do cartão, a da inscrição)
+  const base = useRef({ offerId: choice.offerId, sessionId: choice.sessionId });
+  const [method, setMethod] = useState<PaymentMethod>(choice.paymentMethod ?? "pix");
+  // Indo para o checkout do Mercado Pago
+  const [leaving, setLeaving] = useState(false);
+  const [mpStatus, setMpStatus] = useState(choice.mpStatus ?? null);
 
-  /** Gera o Pix (ou recupera o que ainda vale: chamar de novo é seguro). */
-  const purchase = useCallback(async () => {
+  /** Gera o Pix ou o checkout do cartão (ou recupera o que ainda vale: chamar de novo é seguro). */
+  const purchase = useCallback(async (override?: PaymentMethod) => {
+    const m = override ?? method;
     setBusy(true);
     setFailure(null);
     try {
-      setReg(await eventsApi.purchase(id, choice));
+      const r = await eventsApi.purchase(id, { ...base.current, paymentMethod: m });
+      setReg(r);
       setNow(Date.now());
+      setMpStatus(null);
+      if (m !== method || returning) {
+        setMethod(m);
+        // Endereço atualizado: recarregar a página continua a mesma compra
+        router.replace(paymentPath(id, { ...base.current, paymentMethod: m }));
+      }
+      // Cartão: segue para o checkout do Mercado Pago (a volta é em /eventos?registration=)
+      if (r.status === "pending" && r.paymentMethod === "card" && r.checkoutUrl) {
+        setLeaving(true);
+        window.location.assign(r.checkoutUrl);
+      }
     } catch (err) {
       if (errorCode(err) === "EMAIL_NOT_VERIFIED") {
         router.replace(withNext(VERIFY, pathname + window.location.search));
@@ -67,14 +92,38 @@ export default function Pagamento() {
     } finally {
       setBusy(false);
     }
-  }, [id, choice, pathname, router]);
+  }, [id, method, returning, pathname, router]);
 
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true; // evita duas compras ao mesmo tempo (modo de desenvolvimento roda o efeito duas vezes)
-    void purchase();
+    if (choice.registrationId) {
+      // Volta do cartão: só consulta a inscrição (a página segue consultando até confirmar)
+      setBusy(true);
+      eventsApi
+        .registration(choice.registrationId)
+        .then((r) => {
+          base.current = { offerId: r.offer?.id, sessionId: r.session?.id };
+          if (r.paymentMethod) setMethod(r.paymentMethod);
+          setReg(r);
+          setNow(Date.now());
+        })
+        .catch((err) => setFailure({ code: "RETURN_FAILED", title: "Não foi possível conferir o pagamento", message: errorText(err) }))
+        .finally(() => setBusy(false));
+    } else {
+      void purchase();
+    }
     eventsApi.get(id).then(setEvent).catch(() => {}); // só para mostrar o preço e o título; a compra já trata os erros
-  }, [ready, id, purchase]);
+  }, [ready, id, purchase, choice.registrationId]);
+
+  // Voltou do Mercado Pago pelo botão "voltar" do navegador (página restaurada): confere de novo
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLeaving(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   // Consulta o pagamento a cada 5 s enquanto está pendente. Para ao sair da página ou quando confirmar/expirar.
   const regId = reg?.id;
@@ -93,7 +142,8 @@ export default function Pagamento() {
     }
   }, [regId]);
 
-  const expiresAt = reg?.pix?.expiresAt ? Date.parse(reg.pix.expiresAt) : NaN;
+  const holdUntil = reg?.pix?.expiresAt ?? reg?.holdExpiresAt;
+  const expiresAt = holdUntil ? Date.parse(holdUntil) : NaN;
   useEffect(() => {
     if (!pending) return;
     const poll = setInterval(check, POLL_MS);
@@ -120,15 +170,23 @@ export default function Pagamento() {
 
   const title = reg?.event?.title ?? event?.title ?? "Evento";
   // Programa: o preço e a data são os da opção escolhida (avulso: o encontro; pacote: o 1º encontro)
-  const offer = choice.offerId ? event?.offers?.find((o) => o.id === choice.offerId) : undefined;
+  const offerId = choice.offerId ?? reg?.offer?.id;
+  const offer = offerId ? event?.offers?.find((o) => o.id === offerId) : undefined;
   const chosenSession = choice.sessionId ? event?.sessions?.find((s) => s.id === choice.sessionId) : undefined;
-  const isProgram = !!choice.offerId || !!reg?.offer;
+  const isProgram = !!offerId;
+  const card = method === "card";
+  // Preço no Pix da mesma opção (para oferecer a troca do cartão pelo Pix)
+  const pixPrice = isProgram ? offer?.priceFormatted : event?.priceFormatted;
   const startsAt = reg?.session?.startsAt ?? reg?.event?.sessions?.[0]?.startsAt ?? chosenSession?.startsAt ?? reg?.event?.startsAt ?? event?.startsAt;
   const offerName = reg?.offer?.name ?? offer?.name;
   const sessionPos = reg?.session?.position ?? chosenSession?.position;
   const detail = offerName ? `${offerName}${sessionPos ? ` · encontro ${sessionPos}` : ""}` : null;
   const amount =
-    reg?.amountCents != null ? formatCents(reg.amountCents) : isProgram ? offer?.priceFormatted : event?.priceFormatted;
+    reg?.amountCents != null
+      ? formatCents(reg.amountCents)
+      : card
+        ? (isProgram ? offer : event)?.cardPriceFormatted ?? undefined
+        : pixPrice;
   const free = reg?.amountCents != null ? reg.amountCents === 0 : isProgram ? offer?.priceCents === 0 : event?.priceCents === 0;
   const back = `/eventos/${encodeURIComponent(id)}`;
 
@@ -152,7 +210,8 @@ export default function Pagamento() {
   if (failure) {
     // Programa: sem vaga, venda encerrada ou opção indisponível voltam para escolher outra opção
     const chooseAgain =
-      isProgram && ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "OFFER_NOT_FOUND", "OFFER_REQUIRED", "SESSION_REQUIRED", "SESSION_NOT_FOUND"].includes(failure.code);
+      failure.code === "CARD_NOT_AVAILABLE" ||
+      (isProgram && ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "OFFER_NOT_FOUND", "OFFER_REQUIRED", "SESSION_REQUIRED", "SESSION_NOT_FOUND"].includes(failure.code));
     const goEvents = !chooseAgain && ["EVENT_SOLD_OUT", "EVENT_SALES_CLOSED", "EVENT_NOT_FOUND"].includes(failure.code);
     return (
       <div className="ev-pay rp-card" role="alert">
@@ -163,7 +222,7 @@ export default function Pagamento() {
         </div>
         {summary}
         <div className="ev-pay-actions">
-          {failure.code === "ALREADY_REGISTERED" ? (
+          {failure.code === "ALREADY_REGISTERED" || failure.code === "RETURN_FAILED" ? (
             <Link className="rp-btn block" href={MY_EVENTS}>
               Ver em Meus eventos
             </Link>
@@ -176,7 +235,7 @@ export default function Pagamento() {
               Ver outros eventos
             </Link>
           ) : (
-            <button type="button" className="rp-btn block" onClick={purchase} disabled={busy}>
+            <button type="button" className="rp-btn block" onClick={() => purchase()} disabled={busy}>
               {busy ? "Tentando…" : "Tentar de novo"}
             </button>
           )}
@@ -199,7 +258,10 @@ export default function Pagamento() {
             <Icon name="check" size={34} />
           </span>
           <h1>Sua vaga está garantida!</h1>
-          <p className="rp-muted">{free ? "Inscrição confirmada." : "Pagamento confirmado."} Você recebeu um e-mail com a confirmação.</p>
+          <p className="rp-muted">
+            {free ? "Inscrição confirmada." : reg.paymentMethod === "card" ? `Pagamento confirmado ${paidWithLabel(reg)}.` : "Pagamento confirmado."} Você
+            recebeu um e-mail com a confirmação.
+          </p>
           {days !== null && days >= 0 && <span className="ev-days">{daysLabel(days)}</span>}
         </div>
         {summary}
@@ -230,22 +292,95 @@ export default function Pagamento() {
       <div className="ev-pay rp-card" role="status">
         <div className="ev-pay-head">
           <Avatar size={72} state="thinking" dot={false} />
-          <h1>{expired ? "O Pix expirou" : "Inscrição cancelada"}</h1>
+          <h1>{expired ? (card ? "O prazo para pagar terminou" : "O Pix expirou") : "Inscrição cancelada"}</h1>
           <p className="rp-muted">
             {expired
-              ? "O prazo de 30 minutos para pagar terminou e nada foi cobrado. Gere outro Pix para garantir sua vaga."
-              : "Esta inscrição foi cancelada. Se quiser, gere um novo Pix para se inscrever de novo."}
+              ? card
+                ? "O prazo de 30 minutos para concluir o pagamento terminou e nada foi cobrado. Tente de novo para garantir sua vaga."
+                : "O prazo de 30 minutos para pagar terminou e nada foi cobrado. Gere outro Pix para garantir sua vaga."
+              : card
+                ? "Esta inscrição foi cancelada. Se quiser, faça uma nova inscrição."
+                : "Esta inscrição foi cancelada. Se quiser, gere um novo Pix para se inscrever de novo."}
           </p>
         </div>
         {summary}
         <div className="ev-pay-actions">
-          <button type="button" className="rp-btn block coral" onClick={purchase} disabled={busy}>
-            {busy ? "Gerando…" : "Gerar outro Pix"}
+          <button type="button" className="rp-btn block coral" onClick={() => purchase()} disabled={busy}>
+            {busy ? "Gerando…" : card ? "Pagar com cartão de novo" : "Gerar outro Pix"}
           </button>
+          {card && pixPrice && (
+            <button type="button" className="rp-btn block secondary" onClick={() => purchase("pix")} disabled={busy}>
+              Pagar com Pix · {pixPrice}
+            </button>
+          )}
           <Link className="ev-textlink" href={back}>
             Voltar para o evento
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  // Cartão pendente: indo para o Mercado Pago, ou de volta dele (consulta até confirmar)
+  if (reg.paymentMethod === "card") {
+    const rejected = mpStatus === "rejected";
+    const approved = mpStatus === "approved";
+    return (
+      <div className="ev-pay rp-card">
+        <Link href={back} className="rp-back">
+          <Icon name="arrowLeft" size={18} /> Voltar para o evento
+        </Link>
+        <div className="ev-pay-head">
+          <h1>{leaving ? "Indo para o pagamento" : "Pagamento com cartão"}</h1>
+          <p className="rp-muted">
+            {leaving
+              ? "Levando você ao Mercado Pago para pagar com cartão de crédito…"
+              : approved
+                ? "O Mercado Pago aprovou o pagamento. Estamos confirmando a sua vaga."
+                : "O pagamento com cartão de crédito é feito no Mercado Pago."}
+          </p>
+        </div>
+        {summary}
+        {rejected && !leaving && (
+          <p className="rp-alert" role="alert">
+            <strong>O cartão não foi aprovado.</strong> Nada foi cobrado. Tente de novo com outro cartão ou pague com Pix.
+          </p>
+        )}
+        {!leaving && Number.isFinite(remaining) && (
+          <div className={`ev-timer${timeUp ? " over" : ""}`} role="timer" aria-live="off">
+            <Icon name="clock" size={20} />
+            {timeUp ? (
+              <span>Tempo esgotado. Conferindo o pagamento…</span>
+            ) : (
+              <span>
+                Sua vaga fica reservada por <strong>{mmss(remaining)}</strong>
+              </span>
+            )}
+          </div>
+        )}
+        {!rejected && (
+          <p className="ev-waiting" role="status">
+            <span className="ev-dot" aria-hidden="true" /> {leaving ? "Abrindo o Mercado Pago" : "Conferindo o pagamento"}
+          </p>
+        )}
+        {pollTrouble && <p className="rp-muted ev-small center">Sem conexão no momento. Continuamos tentando.</p>}
+        <div className="ev-pay-actions">
+          {reg.checkoutUrl && (
+            <a className={`rp-btn block${leaving || rejected ? " coral" : " secondary"}`} href={reg.checkoutUrl}>
+              <Icon name="money" size={18} />{" "}
+              {leaving ? "Ir para o pagamento com cartão" : rejected ? "Tentar com outro cartão" : "Continuar no cartão"}
+            </a>
+          )}
+          {!leaving && pixPrice && (
+            <button type="button" className="rp-btn block secondary" onClick={() => purchase("pix")} disabled={busy}>
+              {busy ? "Gerando…" : `Pagar com Pix · ${pixPrice}`}
+            </button>
+          )}
+        </div>
+        <p className="rp-muted ev-small center">
+          Pagamento processado pelo Mercado Pago. Se o pagamento for aprovado e você fechar esta página, a confirmação chega por e-mail e
+          aparece em <Link href={MY_EVENTS}>Meus eventos</Link>.
+        </p>
       </div>
     );
   }
@@ -324,7 +459,7 @@ export default function Pagamento() {
       </section>
 
       {!pix?.qrCode && (
-        <button type="button" className="rp-btn block coral" onClick={purchase} disabled={busy}>
+        <button type="button" className="rp-btn block coral" onClick={() => purchase()} disabled={busy}>
           {busy ? "Gerando…" : "Gerar outro Pix"}
         </button>
       )}

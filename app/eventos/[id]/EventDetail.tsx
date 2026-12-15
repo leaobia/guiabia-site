@@ -9,16 +9,18 @@ import {
   errorCode,
   errorText,
   eventsApi,
+  hasCard,
   isFree,
   isProgramEvent,
   isSoldOut,
+  type PaymentMethod,
   type PublicEvent,
   type Registration,
 } from "@/lib/eventos/api";
 import Icon from "../../recrutadora/icons";
 import { Loading } from "../../recrutadora/ui";
 import { EVENTS, MY_EVENTS, paymentPath, useAccount } from "../AccountProvider";
-import { EventArt, EventFacts, Eyebrow, Mentor, Price, ProSeal, Seats } from "../parts";
+import { BothPrices, EventArt, EventFacts, Eyebrow, Mentor, PayMethodPicker, Price, ProSeal, Seats } from "../parts";
 import ProgramDetail from "./ProgramDetail";
 
 export default function EventDetail({ id }: { id: string }) {
@@ -31,6 +33,8 @@ export default function EventDetail({ id }: { id: string }) {
   const mine = mineAll[0] ?? null;
   // Programa visto com login: traz o pacote só por convite, quando o e-mail da conta foi convidado
   const [signedView, setSignedView] = useState<PublicEvent | null>(null);
+  // Forma de pagamento (só quando o evento tem preço no cartão; sem isso, Pix como sempre)
+  const [method, setMethod] = useState<PaymentMethod>("pix");
 
   const load = useCallback(
     () =>
@@ -103,8 +107,10 @@ export default function EventDetail({ id }: { id: string }) {
     return <ProgramDetail event={(signedIn && signedView) || event} regs={signedIn ? mineAll : []} signedIn={signedIn} />;
   }
 
-  const pay = paymentPath(event.id);
-  const buyLabel = isFree(event) ? "Garantir minha vaga" : "Comprar com Pix";
+  const card = hasCard(event);
+  const useCard = card && method === "card";
+  const pay = paymentPath(event.id, { paymentMethod: useCard ? "card" : null });
+  const buyLabel = isFree(event) ? "Garantir minha vaga" : useCard ? "Pagar com cartão" : "Comprar com Pix";
   const buyable = !current && canBuy(event);
   // Sem login, a página de pagamento manda para entrar e volta para ela depois
   const buyButton = (
@@ -112,6 +118,8 @@ export default function EventDetail({ id }: { id: string }) {
       {isFree(event) ? <Icon name="check" size={20} /> : <Icon name="money" size={20} />} {buyLabel}
     </Link>
   );
+  // Pagamento pendente: volta para a mesma forma (o Pix ou o checkout do cartão)
+  const pendingCard = current?.status === "pending" && current.paymentMethod === "card";
 
   let action: React.ReactNode;
   if (current?.status === "confirmed") {
@@ -128,14 +136,23 @@ export default function EventDetail({ id }: { id: string }) {
   } else if (current?.status === "pending") {
     action = (
       <div className="rp-stack" style={{ gap: 12 }}>
-        <p className="ev-wait-line" role="status">Seu Pix está aguardando pagamento.</p>
-        <Link className="rp-btn block coral" href={pay}>
+        <p className="ev-wait-line" role="status">
+          {pendingCard ? "Seu pagamento com cartão ainda não foi concluído." : "Seu Pix está aguardando pagamento."}
+        </p>
+        <Link className="rp-btn block coral" href={paymentPath(event.id, { paymentMethod: pendingCard ? "card" : null })}>
           Continuar pagamento
         </Link>
       </div>
     );
   } else if (buyable) {
-    action = buyButton;
+    action = card ? (
+      <div className="rp-stack" style={{ gap: 12 }}>
+        <PayMethodPicker item={event} value={method} onChange={setMethod} />
+        {buyButton}
+      </div>
+    ) : (
+      buyButton
+    );
   } else {
     action = (
       <p className="ev-closed-line" role="status">
@@ -168,10 +185,17 @@ export default function EventDetail({ id }: { id: string }) {
             <Price event={event} />
             <Seats event={event} />
           </div>
+          {card && <BothPrices item={event} />}
           <div ref={boxRef}>{action}</div>
-          {!isFree(event) && !current && (
+          {!isFree(event) && !current && !useCard && (
             <p className="ev-hint">
               <Icon name="phone" size={16} /> Pagamento por Pix, no app do seu banco. A vaga é confirmada assim que o Pix é pago.
+            </p>
+          )}
+          {!current && useCard && (
+            <p className="ev-hint">
+              <Icon name="lock" size={16} /> Você paga no Mercado Pago, em ambiente seguro, e volta para cá. A vaga é confirmada assim que o
+              cartão é aprovado.
             </p>
           )}
           <ProSeal event={event} />

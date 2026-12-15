@@ -19,6 +19,11 @@ export type PublicEvent = {
   mentorName?: string | null;
   priceCents: number;
   priceFormatted: string;
+  /** Preço no cartão (Checkout Pro). null = só Pix. Programa: o menor entre os tipos de inscrição públicos. */
+  cardPriceCents?: number | null;
+  cardPriceFormatted?: string | null;
+  /** Parcelas no cartão (12 no pacote, 1 no avulso e no evento comum). 0 = sem cartão. */
+  cardMaxInstallments?: number;
   totalSeats: number;
   proSeats: number;
   paidSeatsAvailable: number;
@@ -63,6 +68,11 @@ export type EventOffer = {
   scope: "program" | "session";
   priceCents: number;
   priceFormatted: string;
+  /** Preço no cartão; null = só Pix. */
+  cardPriceCents?: number | null;
+  cardPriceFormatted?: string | null;
+  /** 12 no pacote, 1 no avulso; 0 sem cartão. */
+  cardMaxInstallments?: number;
   inviteOnly: boolean;
   requiresClearance: boolean;
   seats: number;
@@ -74,7 +84,9 @@ export type EventOffer = {
   sessions: OfferSession[] | null;
 };
 
-export type PurchaseOptions = { offerId?: string; sessionId?: string };
+export type PaymentMethod = "pix" | "card";
+
+export type PurchaseOptions = { offerId?: string; sessionId?: string; paymentMethod?: PaymentMethod };
 
 export type RegistrationStatus = "pending" | "confirmed" | "expired" | "cancelled";
 export type RefundStatus = "requested" | "refunded" | "failed" | null;
@@ -93,8 +105,17 @@ export type Registration = {
   status: RegistrationStatus;
   amountCents: number | null;
   paidAt: string | null;
+  /** pix ou card; null em vaga gratuita ou Pro. */
+  paymentMethod?: PaymentMethod | null;
   /** Só enquanto está pendente. */
   pix: Pix | null;
+  /** Cartão pendente: o checkout do Mercado Pago (para ir ou voltar a ele). */
+  checkoutUrl?: string | null;
+  /** Até quando a vaga fica segurada esperando o pagamento (Pix ou cartão). */
+  holdExpiresAt?: string | null;
+  /** Cartão: parcelas e total pago (com o acréscimo do parcelamento). */
+  installments?: number | null;
+  totalPaidCents?: number | null;
   refundStatus: RefundStatus;
   cancelReason: string | null;
   cancelledAt: string | null;
@@ -147,6 +168,8 @@ export const eventsApi = {
     const body: PurchaseOptions = {};
     if (opts.offerId) body.offerId = opts.offerId;
     if (opts.offerId && opts.sessionId) body.sessionId = opts.sessionId;
+    // Pix é o padrão do back: só manda a forma de pagamento no cartão (o corpo do Pix fica como sempre)
+    if (opts.paymentMethod === "card") body.paymentMethod = "card";
     return request<{ data: Registration }>(`/events/${id(eventId)}/purchase`, "POST", body).then((r) => r.data);
   },
   registration: (registrationId: string) =>
@@ -342,6 +365,41 @@ export function intakeFormLink(r: Registration) {
   return /^https?:\/\//i.test(url) ? url : null;
 }
 
+/* ---------- cartão ---------- */
+
+type CardPriced = { priceCents: number; cardPriceCents?: number | null; cardPriceFormatted?: string | null; cardMaxInstallments?: number };
+
+/** Aceita cartão: tem preço no cartão e é pago. Sem isso, só Pix (como sempre). */
+export const hasCard = (p: CardPriced | null | undefined) =>
+  !!p && p.priceCents > 0 && p.cardPriceCents != null && !!p.cardPriceFormatted && (p.cardMaxInstallments ?? 0) > 0;
+
+/** "R$ 164,90 no cartão, até 12x com acréscimo" ou "R$ 54,90 no cartão" (à vista). */
+export const cardLabel = (p: CardPriced) =>
+  (p.cardMaxInstallments ?? 1) > 1
+    ? `${p.cardPriceFormatted} no cartão, até ${p.cardMaxInstallments}x com acréscimo`
+    : `${p.cardPriceFormatted} no cartão`;
+
+/** "R$ 149,90 no Pix · R$ 164,90 no cartão, até 12x com acréscimo". */
+export const bothPricesLabel = (p: CardPriced & { priceFormatted: string }) => `${p.priceFormatted} no Pix · ${cardLabel(p)}`;
+
+/** "no cartão em 3x" / "no cartão à vista" / "no Pix", para a inscrição. */
+export function paidWithLabel(r: Registration) {
+  if (r.paymentMethod === "card") {
+    const n = r.installments ?? 1;
+    return n > 1 ? `no cartão em ${n}x` : "no cartão à vista";
+  }
+  return r.paymentMethod === "pix" ? "no Pix" : "";
+}
+
+/** Texto do reembolso conforme a forma de pagamento. */
+export function refundLabel(r: Registration) {
+  if (!r.refundStatus) return "";
+  if (r.paymentMethod !== "card") return REFUND_LABEL[r.refundStatus];
+  if (r.refundStatus === "requested") return "Reembolso solicitado: o estorno aparece na fatura do cartão usado na compra.";
+  if (r.refundStatus === "refunded") return "Reembolso feito: o valor foi estornado no cartão usado na compra.";
+  return REFUND_LABEL.failed;
+}
+
 export const seatsLabel = (n: number) => (n === 1 ? "Resta 1 vaga" : `Restam ${n} vagas`);
 
 export const STATUS_LABEL: Record<RegistrationStatus, string> = {
@@ -379,6 +437,8 @@ export function errorTitle(err: unknown) {
       return "Venda indisponível";
     case "OFFER_NOT_FOUND":
       return "Esta inscrição precisa de convite";
+    case "CARD_NOT_AVAILABLE":
+      return "Esta opção só aceita Pix";
     case "OFFER_REQUIRED":
       return "Escolha o tipo de inscrição";
     case "SESSION_REQUIRED":

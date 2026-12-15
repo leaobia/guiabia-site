@@ -3,17 +3,20 @@
 import Link from "next/link";
 import Icon from "../recrutadora/icons";
 import {
+  bothPricesLabel,
   dateEyebrow,
   dateParts,
   firstStart,
   formatEventDate,
   formatSessionDate,
   googleCalendarUrl,
+  hasCard,
   icsContent,
   isFree,
   isProgramEvent,
   isSoldOut,
   type CalendarEvent,
+  type PaymentMethod,
   type EventFormat,
   type EventSession,
   type PublicEvent,
@@ -121,6 +124,55 @@ export const Price = ({ event }: { event: PublicEvent }) =>
     <strong className="ev-price">{isFree(event) ? "Gratuito" : event.priceFormatted}</strong>
   );
 
+type CardPriced = {
+  priceCents: number;
+  priceFormatted: string;
+  cardPriceCents?: number | null;
+  cardPriceFormatted?: string | null;
+  cardMaxInstallments?: number;
+};
+
+/** "R$ 149,90 no Pix · R$ 164,90 no cartão, até 12x com acréscimo" (só quando há preço no cartão). */
+export const BothPrices = ({ item }: { item: CardPriced }) => <p className="ev-both-prices">{bothPricesLabel(item)}</p>;
+
+/** Escolha entre Pix e cartão de crédito, com o preço de cada um. */
+export function PayMethodPicker({
+  item,
+  value,
+  onChange,
+}: {
+  item: CardPriced;
+  value: PaymentMethod;
+  onChange: (m: PaymentMethod) => void;
+}) {
+  const n = item.cardMaxInstallments ?? 1;
+  return (
+    <fieldset className="ev-choice">
+      <legend>Forma de pagamento</legend>
+      <label className={`ev-option compact${value === "pix" ? " on" : ""}`}>
+        <input type="radio" name="ev-method" value="pix" checked={value === "pix"} onChange={() => onChange("pix")} />
+        <span className="ev-option-body">
+          <span className="ev-option-top">
+            <strong>Pix</strong>
+            <b>{item.priceFormatted}</b>
+          </span>
+          <span className="ev-option-text">Na hora, no app do seu banco</span>
+        </span>
+      </label>
+      <label className={`ev-option compact${value === "card" ? " on" : ""}`}>
+        <input type="radio" name="ev-method" value="card" checked={value === "card"} onChange={() => onChange("card")} />
+        <span className="ev-option-body">
+          <span className="ev-option-top">
+            <strong>Cartão de crédito</strong>
+            <b>{item.cardPriceFormatted}</b>
+          </span>
+          <span className="ev-option-text">{n > 1 ? `À vista ou em até ${n}x, com acréscimo do parcelamento` : "À vista"}</span>
+        </span>
+      </label>
+    </fieldset>
+  );
+}
+
 /** "3 encontros" (só programa). */
 export const SessionsCount = ({ event }: { event: PublicEvent }) =>
   isProgramEvent(event) ? (
@@ -211,6 +263,11 @@ export function EventCard({ event, wide = false }: { event: PublicEvent; wide?: 
           <Price event={event} />
           <Seats event={event} />
         </div>
+        {hasCard(event) && (
+          <p className="ev-card-line">
+            {program ? `ou a partir de ${event.cardPriceFormatted} no cartão` : `ou ${event.cardPriceFormatted} no cartão`}
+          </p>
+        )}
         <span className="rp-btn secondary block ev-card-cta">
           Ver detalhes <Icon name="arrowRight" size={18} />
         </span>

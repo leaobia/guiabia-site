@@ -12,7 +12,8 @@ import {
   intakeFormLink,
   daysLabel,
   daysUntil,
-  REFUND_LABEL,
+  paidWithLabel,
+  refundLabel,
   STATUS_LABEL,
   SUPPORT_EMAIL,
   type Registration,
@@ -94,7 +95,8 @@ export default function MeusEventos() {
             message: (
               <>
                 Sua vaga em <strong>{title}</strong> será liberada e o valor de{" "}
-                <strong>{formatCents(r.amountCents ?? 0)}</strong> volta pelo Pix para a conta usada no pagamento.
+                <strong>{formatCents(r.amountCents ?? 0)}</strong>{" "}
+                {r.paymentMethod === "card" ? "é estornado no cartão usado na compra." : "volta pelo Pix para a conta usada no pagamento."}
                 {r.refundDeadline && (
                   <>
                     {" "}
@@ -112,7 +114,12 @@ export default function MeusEventos() {
         : r.status === "pending"
           ? {
               title: "Cancelar esta inscrição?",
-              message: <>O Pix de <strong>{title}</strong> deixa de valer. Se ainda não pagou, nada é cobrado.</>,
+              message:
+                r.paymentMethod === "card" ? (
+                  <>O pagamento com cartão de <strong>{title}</strong> deixa de valer. Se ainda não pagou, nada é cobrado.</>
+                ) : (
+                  <>O Pix de <strong>{title}</strong> deixa de valer. Se ainda não pagou, nada é cobrado.</>
+                ),
               confirmLabel: "Cancelar inscrição",
               cancelLabel: "Voltar",
               danger: true,
@@ -134,7 +141,11 @@ export default function MeusEventos() {
       setNotice({
         ok: true,
         title: paid ? "Reembolso solicitado" : "Inscrição cancelada",
-        text: paid ? "Sua vaga foi cancelada e o reembolso foi pedido. O valor volta pelo Pix em alguns dias." : "Pronto, sua inscrição foi cancelada.",
+        text: paid
+          ? r.paymentMethod === "card"
+            ? "Sua vaga foi cancelada e o reembolso foi pedido. O estorno aparece na fatura do cartão usado na compra."
+            : "Sua vaga foi cancelada e o reembolso foi pedido. O valor volta pelo Pix em alguns dias."
+          : "Pronto, sua inscrição foi cancelada.",
       });
     } catch (err) {
       setNotice({ ok: false, title: errorTitle(err), text: errorText(err) });
@@ -245,7 +256,7 @@ function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: nu
       ) : (
         <div className="ev-reg-flag wait">
           <Icon name="clock" size={20} />
-          <strong>Falta pagar o Pix</strong>
+          <strong>{r.paymentMethod === "card" ? "Falta concluir o pagamento com cartão" : "Falta pagar o Pix"}</strong>
         </div>
       )}
       {e && <EventArt url={e.bannerUrl} startsAt={start ?? e.startsAt} format={e.format} />}
@@ -281,8 +292,13 @@ function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: nu
           </p>
         )}
         {r.kind === "pro" && <span className="rp-badge">Vaga BIA Pro</span>}
+        {confirmed && r.paymentMethod === "card" && paid && (
+          <p className="rp-muted ev-small">
+            Pago {paidWithLabel(r)} ({formatCents(r.totalPaidCents ?? r.amountCents ?? 0)})
+          </p>
+        )}
         {e?.status === "cancelled" && <p className="rp-alert">Este evento foi cancelado pela organização.</p>}
-        {r.refundStatus && <p className={r.refundStatus === "failed" ? "rp-alert" : "rp-ok"}>{REFUND_LABEL[r.refundStatus]}</p>}
+        {r.refundStatus && <p className={r.refundStatus === "failed" ? "rp-alert" : "rp-ok"}>{refundLabel(r)}</p>}
 
         <div className="ev-reg-actions">
           {confirmed && r.meetingUrl && (
@@ -300,7 +316,10 @@ function RegistrationCard({ r, now, busy, onCancel }: { r: Registration; now: nu
           )}
           {confirmed && e && <AddToCalendar event={calendarItems(e)} />}
           {!confirmed && (
-            <Link className="rp-btn block coral" href={paymentPath(r.eventId, { offerId: r.offer?.id, sessionId: r.session?.id })}>
+            <Link
+              className="rp-btn block coral"
+              href={paymentPath(r.eventId, { offerId: r.offer?.id, sessionId: r.session?.id, paymentMethod: r.paymentMethod })}
+            >
               Continuar pagamento
             </Link>
           )}
@@ -343,7 +362,7 @@ function PastCard({ r }: { r: Registration }) {
         {offerLabel(r) && <p className="rp-muted ev-small">{offerLabel(r)}</p>}
         {e && <p className="rp-muted ev-small">{formatShortDate(regStart(r) ?? e.startsAt)} (horário de Brasília)</p>}
         <span className="rp-badge closed">{r.status === "confirmed" ? "Realizado" : STATUS_LABEL[r.status] ?? r.status}</span>
-        {r.refundStatus && <p className={`ev-small ${r.refundStatus === "failed" ? "ev-bad" : "ev-good"}`}>{REFUND_LABEL[r.refundStatus]}</p>}
+        {r.refundStatus && <p className={`ev-small ${r.refundStatus === "failed" ? "ev-bad" : "ev-good"}`}>{refundLabel(r)}</p>}
       </div>
     </article>
   );
