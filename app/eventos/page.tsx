@@ -23,7 +23,7 @@ const Petals = ({ className }: { className: string }) => (
 
 const STEPS = [
   { icon: "calendar", title: "Escolha o evento", text: "Veja a data, o formato e as vagas de cada mentoria." },
-  { icon: "money", title: "Pague com Pix", text: "Leia o QR Code ou use o copia e cola no app do seu banco." },
+  { icon: "money", title: "Pague com Pix ou cartão", text: "Pix na hora, no app do seu banco, ou cartão de crédito pelo Mercado Pago." },
   { icon: "mail", title: "Receba o link no dia", text: "O acesso chega por e-mail e fica guardado em Meus eventos." },
 ] as const;
 

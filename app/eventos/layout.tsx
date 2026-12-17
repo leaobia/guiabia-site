@@ -7,7 +7,7 @@ import Shell from "./Shell";
 
 export const metadata: Metadata = {
   title: "Eventos | GuiaBia",
-  description: "Mentorias e encontros do GuiaBia para mulheres. Garanta sua vaga com Pix.",
+  description: "Mentorias e encontros do GuiaBia para mulheres. Garanta sua vaga com Pix ou cartão.",
 };
 
 export default function EventosLayout({ children }: { children: React.ReactNode }) {
