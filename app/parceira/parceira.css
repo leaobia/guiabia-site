@@ -1,0 +1,48 @@
+/* Área da Parceira (Clube de Benefícios Bia PRO): pensada para o celular da recepção. */
+.pc .pc-main { max-width:560px; padding-top:20px; }
+.pc-page { display:grid; gap:20px; }
+.pc-auth { max-width:440px; margin:12px auto 0; }
+.pc-auth h1 { font-size:1.6rem; }
+.pc-note { font-size:1.1rem; line-height:1.55; font-weight:600; display:grid; gap:14px; }
+.pc-big { min-height:60px; font-size:1.2rem; }
+
+.pc-head { display:grid; gap:6px; }
+.pc-kicker { font-size:.85rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--violet); }
+.pc-head h1 { font-size:clamp(1.6rem,7vw,2.2rem); line-height:1.15; }
+.pc-benefits { list-style:none; margin:4px 0 0; padding:0; display:grid; gap:4px; font-size:1.02rem; color:var(--rp-text); }
+.pc-benefits strong { color:var(--coral-deep); }
+
+.pc-form { display:grid; gap:14px; padding:20px; }
+.pc-form label { font-weight:800; font-size:1.05rem; }
+.pc-code {
+  width:100%; min-height:72px; padding:12px 16px; border-radius:18px; border:2px solid var(--rp-line); background:#fff;
+  font:inherit; font-size:clamp(1.7rem,8vw,2.2rem); font-weight:800; letter-spacing:.08em; text-align:center;
+  text-transform:uppercase; color:var(--rp-text);
+}
+.pc-code::placeholder { color:#cfc3dc; font-weight:700; }
+.pc-code:focus { outline:none; border-color:var(--violet); box-shadow:0 0 0 4px rgba(107,47,181,.15); }
+
+/* resultado em tela cheia (dentro da coluna) */
+.pc-result { display:grid; gap:10px; padding:28px 22px 22px; border-radius:24px; text-align:center; box-shadow:var(--rp-shadow); }
+.pc-result.ok { background:#0f8a5f; color:#fff; }
+.pc-result.no { background:#c0392b; color:#fff; }
+.pc-result.neutral { background:#fff; color:var(--rp-text); border:2px solid var(--rp-line); }
+.pc-result-title { font-size:clamp(1.9rem,9vw,2.6rem); font-weight:900; line-height:1.1; }
+.pc-result-name { font-size:clamp(1.5rem,7vw,2rem); font-weight:800; }
+.pc-result-benefit { font-size:1.15rem; font-weight:700; line-height:1.4; }
+.pc-result-rules { font-size:.92rem; line-height:1.5; opacity:.92; white-space:pre-line; text-align:left; background:rgba(255,255,255,.14); padding:12px 14px; border-radius:14px; }
+.pc-result .pc-again { margin-top:10px; }
+.pc-result.ok .pc-again, .pc-result.no .pc-again { background:#fff; color:var(--rp-text); }
+
+.pc-history { display:grid; gap:10px; }
+.pc-history h2 { font-size:1.15rem; }
+.pc-log { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.pc-log li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:16px; background:#fff; box-shadow:var(--rp-shadow); }
+.pc-log-main { display:grid; gap:2px; min-width:0; }
+.pc-log-main strong { font-size:1.02rem; }
+.pc-log-main small { color:var(--rp-muted); font-size:.85rem; }
+.pc-seal { flex:none; padding:5px 12px; border-radius:999px; font-size:.85rem; font-weight:800; }
+.pc-seal.ok { background:var(--ok-soft); color:var(--ok-deep); }
+.pc-seal.no { background:#fdecec; color:#8a1c1c; }
+.pc-small { font-size:.82rem; }
+.pc-link { background:none; border:0; padding:0; color:var(--violet); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
